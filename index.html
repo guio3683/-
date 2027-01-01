@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>冯的圆圈攻击</title>
+<title>冯的圆圈攻击？</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -25,7 +25,12 @@
   }
   .screen.active { display: flex; }
 
-  h1 { font-size: 27px; color: #2b2350; margin: 18px 0 10px; }
+  h1 { font-size: 27px; color: #ff0000; margin: 18px 0 10px; }
+  #screen-start h1, .screen-start h1 {
+    color: #ff0000 !important;
+    -webkit-text-fill-color: #ff0000 !important;
+    text-shadow: none !important;
+  }
   h2 { font-size: 25px; color: #2b2350; margin-bottom: 22px; }
   p { color: #6b6488; font-size: 15px; line-height: 1.65; margin-bottom: 20px; }
 
@@ -59,6 +64,12 @@
     box-shadow: 0 6px 14px rgba(110, 90, 240, .15);
     margin-top: 12px;
   }
+  #btn-home.hard-death-hidden {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    cursor: default !important;
+  }
   .btn.danger {
     background: linear-gradient(135deg, #ff7a7a, #e84545);
     box-shadow: 0 8px 18px rgba(232,69,69,.35);
@@ -82,12 +93,19 @@
 
   .choices { display: flex; gap: 32px; margin: 8px 0 22px; }
   .char-circle {
-    width: 112px; height: 112px; font-size: 46px;
+    box-sizing: border-box;
+    flex: 0 0 112px;
+    width: 112px; height: 112px; min-width: 112px;
+    font-size: 46px; line-height: 1;
     cursor: pointer; transition: transform .12s;
   }
   .char-circle:active { transform: scale(.92); }
   .char-circle.gao { background: radial-gradient(circle at 35% 30%, #6fc3ff, #2f7fe0); }
   .char-circle.xu  { background: radial-gradient(circle at 35% 30%, #7fe3a8, #27a866); }
+  .char-circle.xing {
+    background: radial-gradient(circle at 35% 30%, #d3b4ff, #7a4fd6);
+    font-size: 52px;
+  }
   .char-label { margin-top: 12px; font-size: 15px; color: #6b6488; }
 
   #screen-battle { padding: 0; justify-content: flex-start; }
@@ -245,6 +263,7 @@
   }
   .player.gao { background: radial-gradient(circle at 35% 30%, #6fc3ff, #2f7fe0); }
   .player.xu  { background: radial-gradient(circle at 35% 30%, #7fe3a8, #27a866); }
+  .player.xing { background: radial-gradient(circle at 35% 30%, #d3b4ff, #7a4fd6); }
   .player.hit { animation: shake .35s; }
   @keyframes shake {
     0%,100% { transform: translateX(0); }
@@ -254,8 +273,8 @@
   }
   .player.invincible { opacity: .45; }
 
-  /* 邢 */
-  .xing {
+  /* 邢（战斗实体；选角卡片使用 .char-circle.xing，不套用此尺寸） */
+  #xing {
     position: absolute; width: 54px; height: 54px;
     margin-left: -27px; margin-top: -27px;
     font-size: 24px; z-index: 3;
@@ -350,7 +369,7 @@
     border-radius: 0 0 2px 2px;
     background: linear-gradient(180deg,#4a5160,#1e222c);
   }
-  .xing.dead {
+  #xing.dead {
     filter: grayscale(1); opacity: .3;
     transform: rotate(82deg);
   }
@@ -388,7 +407,7 @@
     background: linear-gradient(90deg, transparent, rgba(255,226,150,.8));
   }
 
-  /* 邢的 5 点血（圆外下方，不改变圆形主体） */
+  /* 邢的 3 点血（圆外下方，不改变圆形主体） */
   .xing-hp {
     position: absolute; left: 50%; bottom: -13px; transform: translateX(-50%);
     display: flex; gap: 3px; pointer-events: none;
@@ -402,7 +421,7 @@
   .xing-hp i.off {
     background: rgba(255,255,255,.22); box-shadow: none;
   }
-  .xing.hit { animation: xingHurt .3s ease; }
+  #xing.hit { animation: xingHurt .3s ease; }
   @keyframes xingHurt {
     0%,100% { filter: none; }
     35% { filter: brightness(1.7) saturate(1.5) hue-rotate(-28deg); }
@@ -542,6 +561,52 @@
   }
   #screen-start.active ~ .secret-entry { display: block; }
   .secret-entry:active { transform: scale(.95); background: rgba(90,54,150,.7); }
+
+  /* ===== 第三关：多敌人 / 同伴 / 扫把尺子 ===== */
+  .l3-enemy { position:absolute; width:60px; height:60px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; flex-direction:column;
+    font-weight:900; color:#fff; z-index:5; user-select:none;
+    box-shadow:0 0 16px rgba(150,90,255,.55), inset 0 0 10px rgba(255,255,255,.25);
+    transition: box-shadow .15s; }
+  .l3-enemy.feng { background:radial-gradient(circle at 35% 30%, #b07bff, #5b2bb0); font-size:22px; }
+  .l3-enemy.yu { background:radial-gradient(circle at 35% 30%, #7fd0ff, #2b6fb0); font-size:26px; }
+  .l3-enemy.shu { background:radial-gradient(circle at 35% 30%, #ffd98a, #c98a2b); font-size:26px; }
+  .l3-enemy.hit { filter:brightness(1.8); }
+  .l3-name { position:absolute; top:-18px; left:50%; transform:translateX(-50%);
+    font-size:11px; color:#fff; white-space:nowrap; text-shadow:0 1px 2px #000; }
+  .l3-hpbar { position:absolute; top:-9px; left:50%; transform:translateX(-50%);
+    width:54px; height:5px; background:rgba(0,0,0,.5); border-radius:3px; overflow:hidden; }
+  .l3-hpfill { height:100%; background:linear-gradient(90deg,#7CFC9A,#37d67a); width:100%; }
+  .l3-comp { z-index:6; }
+  .l3-comp .comp-hp { position:absolute; top:-12px; left:50%; transform:translateX(-50%);
+    display:flex; gap:2px; }
+  .l3-comp .comp-hp i { width:5px; height:5px; border-radius:50%; background:#ff7aa8; display:block; }
+  .l3-comp .comp-hp i.off { background:rgba(255,255,255,.22); }
+  .l3-broom, .l3-ruler { position:absolute; z-index:7; font-size:26px; line-height:1;
+    filter:drop-shadow(0 0 6px rgba(255,255,255,.5)); }
+  .l3-bullet { position:absolute; width:14px; height:14px; border-radius:50%; z-index:7;
+    background:radial-gradient(circle at 35% 30%, #fff, #ffd36b); box-shadow:0 0 8px #ffcf5a; }
+  .l3-fengbullet { position:absolute; width:16px; height:16px; border-radius:50%; z-index:7;
+    background:radial-gradient(circle at 35% 30%, #e6c8ff, #8a4be0); box-shadow:0 0 8px #a06bff; }
+  .l3-knife { position:absolute; width:34px; height:16px; z-index:7; }
+  .l3-knife .k-blade { position:absolute; left:0; top:5px; width:20px; height:6px;
+    background:linear-gradient(90deg,#fff,#c9d4e6); border-radius:3px 0 0 3px; }
+  .l3-knife .k-guard { position:absolute; left:19px; top:2px; width:4px; height:12px; background:#e8b84b; border-radius:2px; }
+  .l3-knife .k-grip { position:absolute; left:23px; top:5px; width:11px; height:6px; background:#7a4a22; border-radius:0 3px 3px 0; }
+  .l3-beam { position:absolute; height:6px; transform-origin:left center; z-index:6;
+    background:linear-gradient(90deg,rgba(255,255,255,.95),rgba(180,120,255,.7));
+    box-shadow:0 0 10px #b07bff; border-radius:3px; }
+  .l3-warn { position:absolute; height:3px; transform-origin:left center; z-index:5;
+    background:rgba(255,90,90,.55); border-radius:2px; }
+  /* 第二关：红色背景（覆盖紫色宇宙底色，保留星点装饰） */
+  .arena.secret2-red {
+    background: radial-gradient(circle at 50% 32%, #8a2433 0%, #4a1019 58%, #22070c 100%) !important;
+  }
+  /* 第三关主角/同伴新枪皮肤：青金配色 + 青色子弹 */
+  .l3-gun-new .pgun .g-slide { background:linear-gradient(180deg,#7ff0ff,#2bb6d6); }
+  .l3-gun-new .pgun .g-frame { background:#123a4a; }
+  .l3-gun-new .pgun .g-muzzle { background:#bffcff; box-shadow:0 0 8px #66e8ff; }
+  .l3-bullet.gun-new { background:radial-gradient(circle at 35% 30%, #eaffff, #37d6ff); box-shadow:0 0 10px #46d8ff; }
 
   /* 秘密基地：紫色宇宙星空背景（装饰层，不挡角色与攻击） */
   .arena.secret {
@@ -725,21 +790,28 @@
   /* 困难彻底移除翅膀：不渲染、不占位、无扇动动画；终极冯的翅膀仍由 .feng.ultimate 单独控制 */
   .feng.hard .wing { display: none; }
 
-  /* ===== 困难飞刀（金属小刀，非血腥） ===== */
+  /* ===== 飞刀：明确的刀具造型（刀刃/护手/刀柄），非子弹 ===== */
   .kbullet {
-    position: absolute; width: 22px; height: 6px; z-index: 3; pointer-events: none;
-    border-radius: 2px;
-    background: linear-gradient(180deg, #f2f6fc 0%, #9aa4b4 48%, #4a5260 100%);
-    box-shadow: 0 0 7px rgba(255,130,130,.65);
+    position: absolute; width: 36px; height: 18px; z-index: 7; pointer-events: none;
+    filter: drop-shadow(0 0 6px rgba(255,80,80,.95));
   }
-  .kbullet::after {
-    content: ""; position: absolute; right: -7px; top: 0;
-    border-left: 7px solid #e6edf7;
-    border-top: 3px solid transparent; border-bottom: 3px solid transparent;
+  /* 刀刃：前方尖长银白刃身，刀尖朝右（飞行方向） */
+  .kbullet .k-blade {
+    position: absolute; left: 11px; top: 5px; width: 23px; height: 8px;
+    background: linear-gradient(180deg, #ffffff 0%, #d3dce8 45%, #8b95a6 100%);
+    clip-path: polygon(0 0, 74% 0, 100% 50%, 74% 100%, 0 100%);
   }
-  .kbullet::before {
-    content: ""; position: absolute; left: -5px; top: 1px; width: 6px; height: 4px;
-    border-radius: 2px; background: #3a2c22;
+  /* 护手：刀刃与刀柄之间的金色横挡 */
+  .kbullet .k-guard {
+    position: absolute; left: 9px; top: 1px; width: 3px; height: 16px; border-radius: 1px;
+    background: linear-gradient(180deg, #ffe08a, #b07d22);
+    box-shadow: 0 0 5px rgba(255,210,90,.95);
+  }
+  /* 刀柄：后方深色握把 */
+  .kbullet .k-grip {
+    position: absolute; left: 0; top: 6px; width: 10px; height: 6px; border-radius: 2px;
+    background: linear-gradient(180deg, #7a5530, #241608);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.28);
   }
 
   /* ===== 天降炮弹：落点预警 + 爆炸 ===== */
@@ -763,6 +835,460 @@
   @keyframes boom {
     to { transform: translate(-50%, -50%) scale(1.55); opacity: 0; }
   }
+
+  /* ===== 强制跳级提示 ===== */
+  #jump-toast {
+    position: fixed; right: 18px; top: 18px; z-index: 9200;
+    padding: 12px 18px; border-radius: 10px;
+    background: rgba(20, 18, 32, .92); color: #ffe45c;
+    border: 1px solid rgba(255, 228, 92, .55);
+    font-size: 18px; font-weight: 800; letter-spacing: .5px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.35);
+    opacity: 0; transform: translateY(-8px); pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  #jump-toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ===== 困难 34 血静态故障警告 ===== */
+  #glitch-overlay {
+    position: fixed; inset: 0; z-index: 10000; display: none;
+    background: #000; overflow: hidden;
+  }
+  #glitch-overlay.show { display: block; }
+  #glitch-overlay.ready .glitch-warning-wrap,
+  #glitch-overlay.ready .glitch-center-text,
+  #glitch-overlay.ready .glitch-buttons { display: flex; }
+  #glitch-overlay.ready .glitch-center-text { display: block; }
+  .glitch-warning-wrap {
+    position: absolute; inset: 0;
+    display: none; align-items: center; justify-content: center;
+  }
+  .glitch-red-lines {
+    position: absolute; left: 50%; top: calc(50% - 168px);
+    transform: translateX(-50%);
+    color: #ff1717; font-size: clamp(22px, 4vw, 34px); font-weight: 900;
+    line-height: 1.28; text-align: center; letter-spacing: 1px;
+    text-shadow: 0 0 8px rgba(255,0,0,.65), 0 2px 0 #4a0000;
+    white-space: nowrap;
+  }
+  .glitch-triangle {
+    position: relative; width: 0; height: 0; flex: 0 0 auto;
+    border-left: 62px solid transparent;
+    border-right: 62px solid transparent;
+    border-bottom: 108px solid #ffd400;
+    filter: drop-shadow(0 0 10px rgba(255,212,0,.28));
+  }
+  .glitch-triangle::after {
+    content: "!"; position: absolute; left: 50%; top: 20px;
+    transform: translateX(-50%);
+    text-align: center; color: #050505;
+    font-size: 78px; font-weight: 950; line-height: 1;
+    letter-spacing: 0;
+  }
+  .glitch-center-text {
+    position: absolute; left: 50%; bottom: 19%; transform: translateX(-50%);
+    display: none;
+    color: #d8d8d8; font-size: clamp(18px, 3vw, 24px); font-weight: 700;
+    white-space: nowrap;
+  }
+  .glitch-buttons {
+    position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%);
+    display: none; gap: 18px;
+  }
+  .glitch-buttons button {
+    min-width: 132px; padding: 12px 22px; border-radius: 10px;
+    border: 1px solid #777; background: #171717; color: #eee;
+    font-size: 17px; font-weight: 800; cursor: pointer;
+  }
+  #glitch-retry { opacity: .48; cursor: not-allowed; }
+  #glitch-continue { background: #242424; border-color: #aaa; }
+
+  /* ===== 恐怖探索大地图：低照度、血迹、破损骨骼，不使用可爱圆角 ===== */
+  #horror-explore {
+    position: fixed; inset: 0; z-index: 9500; display: none;
+    background: #010101; overflow: hidden; touch-action: none;
+    user-select: none;
+  }
+  #horror-explore.show { display: block; }
+  #horror-explore::after {
+    content: ""; position: absolute; inset: 0; z-index: 12; pointer-events: none;
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.026) 0 1px, transparent 1px 4px),
+      radial-gradient(circle at 50% 46%, transparent 44%, rgba(0,0,0,.24) 78%, rgba(0,0,0,.58) 100%);
+  }
+  #horror-fog {
+    position: absolute; inset: 0; z-index: 11; pointer-events: none;
+    background-color: rgba(24,20,18,.26);
+    background-image:
+      radial-gradient(circle at 50% 50%, rgba(240,232,218,.30) 0 180px, rgba(240,232,218,.15) 330px, rgba(240,232,218,0) 480px),
+      radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0 320px, rgba(28,23,20,.10) 520px, rgba(20,16,14,.22) 780px, rgba(10,8,7,.42) 1050px);
+  }
+  #horror-world {
+    position: absolute; left: 0; top: 0; width: 1800px; height: 1100px;
+    background:
+      radial-gradient(ellipse at 16% 20%, rgba(112,0,0,.24), transparent 27%),
+      radial-gradient(ellipse at 82% 72%, rgba(92,0,0,.20), transparent 31%),
+      radial-gradient(circle at 48% 44%, rgba(55,8,8,.22), transparent 46%),
+      repeating-linear-gradient(0deg, rgba(170,82,70,.13) 0 1px, transparent 1px 64px),
+      repeating-linear-gradient(90deg, rgba(170,82,70,.105) 0 1px, transparent 1px 92px),
+      #17110f;
+    will-change: transform;
+  }
+  #horror-world::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .82;
+    background:
+      radial-gradient(circle at 11% 73%, rgba(120,0,0,.34) 0 2px, rgba(95,0,0,.20) 9px, transparent 25px),
+      radial-gradient(circle at 64% 18%, rgba(105,0,0,.28) 0 3px, rgba(80,0,0,.16) 12px, transparent 30px),
+      radial-gradient(circle at 88% 42%, rgba(120,0,0,.24) 0 2px, rgba(80,0,0,.14) 10px, transparent 24px),
+      linear-gradient(116deg, transparent 48%, rgba(130,25,25,.16) 49%, transparent 50%),
+      linear-gradient(64deg, transparent 47%, rgba(130,25,25,.13) 48%, transparent 49%),
+      linear-gradient(102deg, transparent 46%, rgba(150,35,35,.10) 47%, transparent 48%);
+  }
+  .horror-room {
+    position: absolute; border: 8px solid #513028;
+    background:
+      radial-gradient(circle at 22% 16%, rgba(165,35,28,.28), transparent 25%),
+      linear-gradient(180deg, #271a17, #130c0a);
+    box-shadow: inset 0 0 58px rgba(0,0,0,.62), 0 0 0 2px #120806, 0 0 26px rgba(150,42,30,.30);
+  }
+  .horror-room::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(112deg, transparent 49%, rgba(130,35,35,.20) 50%, transparent 51%),
+      linear-gradient(68deg, transparent 48%, rgba(100,25,25,.16) 49%, transparent 50%),
+      radial-gradient(circle at 78% 82%, rgba(110,0,0,.20), transparent 22%);
+  }
+  .horror-room-label { display: none; }
+  .horror-key {
+    position: absolute; width: 34px; height: 22px; z-index: 5;
+    border: 5px solid #d0aa55; border-radius: 12px 0 0 12px;
+    filter: sepia(.28) brightness(1.28);
+    box-shadow: 0 0 30px rgba(235,185,85,.62), inset 0 0 5px #000;
+  }
+  .horror-key::after {
+    content: ""; position: absolute; left: 25px; top: 5px;
+    width: 28px; height: 5px; background: #a7833d;
+    box-shadow: 0 8px 0 #a7833d, 12px 8px 0 #a7833d;
+  }
+  .horror-door {
+    position: absolute; width: 58px; height: 128px; z-index: 4;
+    background:
+      linear-gradient(90deg, rgba(0,0,0,.14), transparent 28%, rgba(185,70,42,.32) 62%, rgba(0,0,0,.24)),
+      linear-gradient(90deg, #43241b, #743a2b);
+    border: 5px solid #512c21; border-radius: 2px 2px 0 0;
+    box-shadow: inset 0 0 22px rgba(0,0,0,.72), 0 0 28px rgba(190,70,42,.44);
+  }
+  .horror-door::before {
+    content: ""; position: absolute; inset: 12px 8px; pointer-events: none;
+    background:
+      linear-gradient(105deg, transparent 48%, rgba(120,40,30,.28) 49%, transparent 50%),
+      linear-gradient(72deg, transparent 47%, rgba(0,0,0,.55) 48%, transparent 49%);
+  }
+  .horror-door::after {
+    content: "锁"; position: absolute; right: 8px; top: 54px;
+    color: #b28a3e; font-size: 20px; font-weight: 900;
+    text-shadow: 0 0 8px rgba(0,0,0,.9), 0 0 10px rgba(190,140,50,.35);
+  }
+  .horror-door.open {
+    transform: perspective(220px) rotateY(-62deg);
+    transform-origin: left center;
+    background: #160a08;
+  }
+  .horror-exit {
+    position: absolute; width: 150px; height: 170px; z-index: 3;
+    border: 3px dashed rgba(180,45,45,.58);
+    background: radial-gradient(circle, rgba(140,0,0,.24), transparent 70%);
+    box-shadow: 0 0 20px rgba(150,20,20,.22);
+    display: none;
+  }
+  .horror-exit.show { display: block; }
+  .horror-player {
+    position: absolute; width: 42px; height: 42px; z-index: 8;
+    border-radius: 48% 52% 45% 55%;
+    background: radial-gradient(circle at 42% 35%, #756b60, #241d19 74%);
+    border: 2px solid rgba(238,224,205,.82);
+    box-shadow: 0 0 34px rgba(230,205,175,.34), 0 0 22px rgba(150,55,40,.30), inset 0 0 13px #000;
+  }
+  .horror-feng {
+    position: absolute; width: 132px; height: 172px; z-index: 9;
+    filter: drop-shadow(0 0 24px rgba(150,0,0,.42)) brightness(.72) contrast(1.08);
+    will-change: left, top, opacity, filter;
+  }
+  .hf-head {
+    position: absolute; left: 38px; top: 2px; width: 56px; height: 54px;
+    border-radius: 48% 52% 43% 57% / 55% 45% 58% 42%;
+    background:
+      radial-gradient(circle at 34% 28%, rgba(190,150,125,.42) 0 10%, transparent 12%),
+      linear-gradient(180deg, #5b211d, #270706);
+    border: 3px solid #140202;
+    box-shadow: inset -9px -12px 20px rgba(0,0,0,.78), inset 7px 5px 14px rgba(180,80,60,.12);
+  }
+  .hf-head::before, .hf-head::after {
+    content: ""; position: absolute; top: 21px; width: 13px; height: 7px;
+    background: #020000; border-radius: 42% 58% 55% 45%;
+    box-shadow: 0 0 9px rgba(255,0,0,.22);
+  }
+  .hf-head::before { left: 10px; transform: rotate(-8deg); }
+  .hf-head::after { right: 10px; transform: rotate(8deg); }
+  .hf-mouth {
+    position: absolute; left: 17px; top: 39px; width: 24px; height: 9px;
+    background: #050000;
+    clip-path: polygon(0 35%, 17% 0, 31% 62%, 49% 12%, 67% 72%, 84% 18%, 100% 55%, 91% 100%, 8% 100%);
+  }
+  .hf-crack {
+    position: absolute; width: 2px; height: 22px; background: rgba(15,0,0,.88);
+    transform-origin: top center;
+  }
+  .hf-crack.c1 { left: 42px; top: 4px; transform: rotate(18deg); }
+  .hf-crack.c2 { left: 51px; top: 8px; height: 15px; transform: rotate(-24deg); }
+  .hf-body {
+    position: absolute; left: 16px; top: 48px; width: 100px; height: 112px;
+    border-radius: 42% 58% 35% 65% / 30% 35% 65% 70%;
+    background:
+      radial-gradient(circle at 28% 24%, rgba(155,32,27,.55), transparent 23%),
+      radial-gradient(circle at 72% 68%, rgba(90,0,0,.55), transparent 28%),
+      linear-gradient(180deg, #5b1714, #1d0504);
+    border: 3px solid #130202;
+    box-shadow: inset -13px -19px 30px #000, inset 8px 6px 18px rgba(150,40,30,.16);
+  }
+  .hf-arm {
+    position: absolute; top: 58px; width: 18px; height: 76px; z-index: 1;
+    background: linear-gradient(180deg, #4a1210, #170303);
+    border: 2px solid #120202;
+    border-radius: 45% 55% 40% 60%;
+    box-shadow: inset -4px -8px 10px #000;
+  }
+  .hf-arm.left { left: 2px; transform: rotate(13deg); }
+  .hf-arm.right { right: 2px; transform: rotate(-13deg); }
+  .hf-bone {
+    position: absolute; z-index: 3; background: linear-gradient(180deg, #d6ccb8, #817766);
+    border-radius: 42% 58% 55% 45%;
+    box-shadow: inset 0 -2px 2px #5d5548, 0 0 4px rgba(0,0,0,.85);
+  }
+  .hf-bone.b1 { left: 34px; top: 68px; width: 58px; height: 8px; transform: rotate(8deg); }
+  .hf-bone.b2 { left: 30px; top: 89px; width: 66px; height: 8px; transform: rotate(-5deg); }
+  .hf-bone.b3 { left: 38px; top: 110px; width: 48px; height: 8px; transform: rotate(12deg); }
+  .hf-sternum {
+    position: absolute; z-index: 3; left: 56px; top: 66px; width: 7px; height: 58px;
+    background: linear-gradient(90deg, #8d8372, #d2c8b4, #756c5e);
+    border-radius: 45% 55% 40% 60%;
+    transform: rotate(2deg);
+  }
+  .hf-wound {
+    position: absolute; z-index: 4; background: #100000;
+    border: 2px solid #6e0909;
+    clip-path: polygon(12% 0, 72% 8%, 100% 38%, 82% 92%, 28% 100%, 0 62%);
+    box-shadow: 0 0 8px rgba(150,0,0,.45);
+  }
+  .hf-wound.w1 { left: 24px; top: 76px; width: 19px; height: 27px; transform: rotate(-12deg); }
+  .hf-wound.w2 { left: 72px; top: 96px; width: 23px; height: 19px; transform: rotate(10deg); }
+  .hf-drip {
+    position: absolute; width: 7px; z-index: 5;
+    border-radius: 0 0 60% 40%;
+    background: linear-gradient(180deg, #9b0000, #350000);
+    box-shadow: 0 0 6px rgba(255,0,0,.35);
+  }
+  .hf-drip.d1 { left: 28px; top: 50px; height: 34px; }
+  .hf-drip.d2 { left: 78px; top: 54px; height: 48px; }
+  .hf-drip.d3 { left: 56px; top: 96px; height: 28px; }
+
+  /* 近距离头部突脸：只出现头部特写，不增加伤口、肢体或新剧情 */
+  #horror-scare {
+    position: absolute; inset: 0; z-index: 14; display: none;
+    pointer-events: none; overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, rgba(48,0,0,.24), rgba(0,0,0,.76) 72%);
+  }
+  #horror-scare.show { display: block; animation: scare-fade 3s ease-out forwards; }
+  .scare-head {
+    position: absolute; left: 50%; top: 45%; width: 62px; height: 60px;
+    transform: translate(-50%, -50%) scale(calc(var(--scare-scale, 4.2) * .12)); opacity: 0;
+    filter: brightness(.78) contrast(1.22) saturate(.86) drop-shadow(0 0 34px rgba(150,0,0,.58));
+    will-change: transform, opacity;
+  }
+  .scare-head .hf-head { left: 0; top: 0; }
+  #horror-scare.show .scare-head { animation: head-lunge 3s cubic-bezier(.12,.82,.22,1) forwards; }
+  #horror-explore.scare-shake { animation: scare-shake 3s linear; }
+  @keyframes head-lunge {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(calc(var(--scare-scale, 4.2) * .12)) rotate(-4deg); }
+    10% { opacity: 1; transform: translate(-50%, -50%) scale(var(--scare-scale, 4.2)) rotate(2deg); }
+    18% { transform: translate(-50%, -50%) scale(calc(var(--scare-scale, 4.2) * .96)) rotate(-1deg); }
+    82% { opacity: 1; transform: translate(-50%, -50%) scale(calc(var(--scare-scale, 4.2) * .92)) rotate(0deg); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(calc(var(--scare-scale, 4.2) * .88)); }
+  }
+  @keyframes scare-fade {
+    0% { background: radial-gradient(circle at 50% 45%, rgba(80,0,0,.38), rgba(0,0,0,.86) 72%); }
+    82% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes scare-shake {
+    0%, 100% { transform: translate(0, 0); }
+    12% { transform: translate(-7px, 4px); }
+    24% { transform: translate(6px, -5px); }
+    38% { transform: translate(-4px, -3px); }
+    52% { transform: translate(5px, 3px); }
+    66% { transform: translate(-3px, 2px); }
+    82% { transform: translate(2px, -2px); }
+  }
+
+  /* 突脸结束后的红屏血迹转场：无文字、无伤害 */
+  #horror-red {
+    position: absolute; inset: 0; z-index: 15; display: none;
+    pointer-events: none; opacity: 0;
+    background:
+      radial-gradient(circle at 50% 42%, rgba(126,0,0,.78), rgba(38,0,0,.96) 72%),
+      linear-gradient(180deg, rgba(80,0,0,.35), rgba(20,0,0,.82));
+  }
+  #horror-red.show { display: block; animation: horror-red-flash 1.6s ease-in-out forwards; }
+  #horror-red::before {
+    content: ""; position: absolute; inset: 0; opacity: .72;
+    background:
+      radial-gradient(ellipse 190px 92px at 16% 22%, rgba(110,0,0,.72), transparent 70%),
+      radial-gradient(ellipse 150px 70px at 82% 18%, rgba(96,0,0,.68), transparent 72%),
+      radial-gradient(ellipse 230px 110px at 72% 78%, rgba(120,0,0,.62), transparent 72%),
+      radial-gradient(ellipse 130px 80px at 28% 82%, rgba(88,0,0,.7), transparent 70%);
+  }
+  #horror-red::after {
+    content: ""; position: absolute; inset: 0; opacity: .55;
+    background:
+      linear-gradient(90deg, transparent 8%, rgba(92,0,0,.55) 9%, transparent 10%),
+      linear-gradient(90deg, transparent 61%, rgba(110,0,0,.5) 62%, transparent 64%),
+      linear-gradient(90deg, transparent 84%, rgba(78,0,0,.5) 85%, transparent 87%);
+    clip-path: polygon(0 0, 100% 0, 100% 42%, 96% 58%, 92% 44%, 88% 68%, 84% 42%, 78% 55%, 72% 38%, 66% 62%, 60% 40%, 54% 56%, 48% 36%, 42% 64%, 36% 42%, 30% 58%, 24% 38%, 18% 66%, 12% 42%, 6% 58%, 0 44%);
+  }
+  @keyframes horror-red-flash {
+    0% { opacity: 0; }
+    16% { opacity: 1; }
+    76% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* 三次死亡计数：只显示数字，无句号、无额外文字 */
+  #horror-countdown {
+    position: absolute; inset: 0; z-index: 16; display: none;
+    pointer-events: none;
+    align-items: center; justify-content: center;
+    background: transparent;
+    color: #f0e4d8;
+    font: 900 128px/1 Georgia, "Times New Roman", serif;
+    text-shadow: 0 0 30px rgba(255,30,30,.82), 0 5px 0 #260000;
+  }
+  #horror-countdown.show { display: flex; animation: death-count-in .28s ease-out; }
+  @keyframes death-count-in {
+    0% { opacity: 0; transform: scale(.72); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  /* 最终颜色转场：蓝、黄、血迹红 */
+  #horror-color {
+    position: absolute; inset: 0; z-index: 17; display: none;
+    pointer-events: none;
+  }
+  #horror-color.show { display: block; }
+  #horror-red { z-index: 18; }
+
+  /* 重开后出现在起点旁的告示牌，牌面只有数字 3 */
+  .horror-sign {
+    position: absolute; left: 306px; top: 838px; z-index: 12;
+    width: 78px; height: 94px; display: none;
+    filter: drop-shadow(0 7px 9px rgba(0,0,0,.62));
+  }
+  .horror-sign.show { display: block; }
+  .horror-sign-board {
+    position: absolute; left: 0; top: 0; width: 78px; height: 60px;
+    display: flex; align-items: center; justify-content: center;
+    border: 3px solid #240707;
+    background: linear-gradient(145deg, #3a1712, #170706);
+    box-shadow: inset 0 0 15px rgba(0,0,0,.72);
+    color: #d31a1a;
+    font: 900 40px/1 Georgia, "Times New Roman", serif;
+    text-shadow: 0 0 9px rgba(255,0,0,.58);
+  }
+  .horror-sign-board::after {
+    content: ""; position: absolute; right: 7px; top: 5px; width: 18px; height: 24px;
+    background: radial-gradient(ellipse, rgba(105,0,0,.55), transparent 72%);
+    clip-path: polygon(20% 0, 80% 8%, 100% 45%, 72% 100%, 24% 88%, 0 42%);
+  }
+  .horror-sign-post {
+    position: absolute; left: 35px; top: 57px; width: 8px; height: 35px;
+    background: #21100b; border: 1px solid #0d0504;
+  }
+  .blood-smile {
+    position: absolute; z-index: 2; width: 88px; height: 66px;
+    border: 0;
+    background:
+      radial-gradient(ellipse at 30% 25%, rgba(150,0,0,.92), rgba(80,0,0,.72) 43%, transparent 73%),
+      radial-gradient(ellipse at 72% 72%, rgba(110,0,0,.78), transparent 66%);
+    clip-path: polygon(8% 18%, 22% 4%, 42% 10%, 58% 2%, 78% 9%, 94% 24%, 98% 48%, 90% 72%, 76% 92%, 52% 98%, 30% 91%, 12% 76%, 2% 50%);
+    filter: drop-shadow(0 0 7px rgba(110,0,0,.35));
+  }
+  .blood-smile::before, .blood-smile::after {
+    content: ""; position: absolute; top: 23px; width: 13px; height: 6px;
+    background: #180000;
+    clip-path: polygon(0 45%, 22% 0, 55% 35%, 100% 12%, 88% 100%, 18% 88%);
+  }
+  .blood-smile::before { left: 17px; transform: rotate(-13deg); }
+  .blood-smile::after { right: 17px; transform: rotate(11deg); }
+  .blood-smile i {
+    position: absolute; left: 18px; bottom: 12px; width: 52px; height: 20px;
+    background: #210000;
+    clip-path: polygon(0 28%, 12% 58%, 24% 20%, 38% 72%, 52% 28%, 66% 66%, 80% 18%, 100% 44%, 92% 100%, 8% 100%);
+  }
+  .horror-ball {
+    position: absolute; width: 30px; height: 30px; z-index: 7;
+    border-radius: 46% 54% 52% 48%;
+    background: radial-gradient(circle at 35% 30%, #8f1010, #350000 72%);
+    border: 1px solid #160000;
+    box-shadow: 0 0 11px rgba(180,0,0,.34);
+  }
+  .horror-ball::before, .horror-ball::after {
+    content: ""; position: absolute; top: 9px; width: 5px; height: 3px;
+    background: #090000;
+    clip-path: polygon(0 40%, 35% 0, 100% 25%, 82% 100%, 12% 88%);
+  }
+  .horror-ball::before { left: 7px; transform: rotate(-10deg); }
+  .horror-ball::after { right: 7px; transform: rotate(10deg); }
+  .horror-ball i {
+    position: absolute; left: 7px; bottom: 6px; width: 16px; height: 7px;
+    background: #090000;
+    clip-path: polygon(0 35%, 22% 80%, 45% 20%, 68% 85%, 100% 30%, 90% 100%, 10% 100%);
+  }
+  #horror-hint { display: none !important; }
+  #horror-skill {
+    position: fixed; left: 18px; top: 18px; z-index: 13;
+    padding: 9px 14px;
+    background: rgba(0,0,0,.86); color: #c91515; border: 1px solid #4a1414;
+    font-size: 17px; font-weight: 900; letter-spacing: 2px;
+    text-shadow: 0 0 8px rgba(255,0,0,.42);
+  }
+
+  /* ===== 蓝屏血迹红字 ===== */
+  #horror-blue {
+    position: fixed; inset: 0; z-index: 9800; display: none;
+    background:
+      radial-gradient(circle at 16% 12%, rgba(150,0,0,.34), transparent 24%),
+      radial-gradient(circle at 84% 78%, rgba(120,0,0,.30), transparent 28%),
+      radial-gradient(circle at 52% 48%, rgba(80,0,0,.18), transparent 42%),
+      #0013a6;
+    overflow: hidden;
+  }
+  #horror-blue.show { display: block; }
+  #horror-blue::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(circle at 8% 0%, rgba(190,0,0,.55) 0 5px, rgba(120,0,0,.28) 18px, transparent 34px),
+      radial-gradient(circle at 92% 100%, rgba(190,0,0,.48) 0 6px, rgba(120,0,0,.24) 22px, transparent 38px),
+      repeating-linear-gradient(105deg, transparent 0 42px, rgba(120,0,0,.12) 43px 45px, transparent 46px 92px);
+  }
+  .blue-blood-grid {
+    position: relative; z-index: 1;
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    gap: 22px 12px; padding: 28px 18px; transform: rotate(-7deg) scale(1.08);
+  }
+  .blue-blood-grid span {
+    color: #e00000; font-size: clamp(18px, 3.2vw, 30px); font-weight: 900;
+    white-space: nowrap;
+    text-shadow: 0 0 10px #ff0000, 0 0 24px rgba(255,0,0,.48), 0 3px 0 #300000;
+  }
 </style>
 </head>
 <body>
@@ -770,22 +1296,10 @@
 
   <section id="screen-start" class="screen active">
     <div class="circle feng-big">冯</div>
-    <h1>圆圈大作战</h1>
-    <p>先选难度和战斗时长，再选高或许。你有 <b>5 点血</b>，战斗中可随时切换圆圈或激光反击。<br>
-       依次通过<b>简单 → 普通 → 中等 → 困难</b>，冯的攻击随机单发或组合多发；倒计时结束还没击败就判定失败。<br>
-       困难模式背景变紫，会圆球、激光、子弹、飞刀与天降炮弹，并能拾取枪械（3 发、每发 2 伤）。</p>
+    <h1 style="color:#ff0000 !important;-webkit-text-fill-color:#ff0000 !important;">冯的圆圈攻击？</h1>
+    <p>开局只选择<b>高、许、邢</b>，随后选择战斗时长。简单打完强制进入普通，普通打完强制进入中等，中等打完强制进入困难，不能手动跳级。<br>
+       邢、高、许均为 <b>3 点血</b>。冯的圆球扣 1 伤、激光扣 2 伤、子弹扣 3 伤、刀扣 4 伤，天降炮弹扣 4 伤；邢的枪在简单、普通为 1 伤，中等、困难为 2 伤。高、许在中等、困难模式中的圆球和激光均为 2 伤。</p>
     <button class="btn" id="btn-start">开始游戏</button>
-  </section>
-
-  <section id="screen-time" class="screen">
-    <h2>选择难度</h2>
-    <div class="diff-options">
-      <button class="diff-btn" data-diff="1"><b>简单</b><span>冯 25 血<br>只发射圆球</span></button>
-      <button class="diff-btn" data-diff="2"><b>普通</b><span>冯 40 血<br>圆圈+激光（激光 2 伤）</span></button>
-      <button class="diff-btn" data-diff="3"><b>中等</b><span>冯 60 血<br>子弹单发或 3 颗（每颗 3 伤）</span></button>
-      <button class="diff-btn" data-diff="4"><b>困难</b><span>冯 100 血·紫色背景<br>飞刀/炮弹，可捡枪</span></button>
-    </div>
-    <p>攻击会随机单发或一次多发，不会每次都齐发。击败当前冯后进入下一难度；血量和弹药会保留，只有主动再来一局才回满。</p>
   </section>
 
   <section id="screen-duration" class="screen">
@@ -797,12 +1311,12 @@
       <button class="diff-btn duration-btn" data-sec="90"><b>90 秒</b><span>从容作战</span></button>
       <button class="diff-btn duration-btn" data-sec="120"><b>120 秒</b><span>充足时间</span></button>
     </div>
-    <button class="link-btn" id="btn-duration-back">返回选难度</button>
+    <button class="link-btn" id="btn-duration-back">返回选角色</button>
   </section>
 
   <section id="screen-select" class="screen">
-    <h2>选择你的角色</h2>
-    <p id="timeHint" style="margin-bottom:14px;">简单模式</p>
+    <h2 id="selectTitle">选择你的角色</h2>
+    <p id="timeHint" style="margin-bottom:14px;">简单模式：选择高、许、邢</p>
     <div class="choices">
       <div>
         <div class="circle char-circle gao" data-char="高">高</div>
@@ -811,6 +1325,10 @@
       <div>
         <div class="circle char-circle xu" data-char="许">许</div>
         <div class="char-label">许</div>
+      </div>
+      <div>
+        <div class="circle char-circle xing" data-char="邢">邢</div>
+        <div class="char-label">邢</div>
       </div>
     </div>
     <button class="link-btn" id="btn-change-time">换一个难度</button>
@@ -934,6 +1452,7 @@
       <div class="mode-switch">
         <button class="mode active" data-mode="circle">圆圈</button>
         <button class="mode" data-mode="laser">激光</button>
+        <button class="mode" data-mode="bullet" id="mode-bullet" style="display:none;">子弹</button>
       </div>
       <button class="fire-btn" id="fireBtn">发射</button>
     </div>
@@ -949,14 +1468,81 @@
     <button class="btn ghost" id="btn-home">返回首页</button>
   </section>
 
-  <button class="secret-entry" id="btn-secret" aria-label="秘密基地">秘密基地</button>
+  <button class="secret-entry" id="btn-secret" aria-label="隐藏关卡（彩蛋）" style="display:none !important;">隐藏关卡（彩蛋）</button>
+  <div id="jump-toast" aria-live="polite"></div>
+
+  <div id="glitch-overlay" aria-hidden="true">
+    <div class="glitch-warning-wrap">
+      <div class="glitch-red-lines">
+        <div>请您立刻跳出游戏</div>
+        <div>请您立刻跳出游戏</div>
+      </div>
+      <div class="glitch-triangle"></div>
+    </div>
+    <div class="glitch-center-text">游戏已加载失败，是否继续游玩</div>
+    <div class="glitch-buttons">
+      <button id="glitch-continue" type="button">继续游玩</button>
+      <button id="glitch-retry" type="button" aria-disabled="true">重新挑战</button>
+    </div>
+  </div>
+
+  <div id="horror-explore" aria-hidden="true">
+    <div id="horror-world">
+      <div class="horror-room" style="left:55px;top:55px;width:360px;height:285px;">
+        <div class="horror-room-label">左上角房间</div>
+        <div class="horror-key" id="horror-key" style="left:170px;top:135px;"></div>
+      </div>
+      <div class="horror-room" style="left:1390px;top:760px;width:300px;height:250px;">
+        <div class="horror-room-label">右下角上锁房间</div>
+        <div class="horror-door" id="horror-door" style="left:118px;top:82px;"></div>
+        <div class="horror-exit" id="horror-exit" style="left:75px;top:38px;"></div>
+      </div>
+      <div class="blood-smile" style="left:470px;top:120px;transform:rotate(-12deg);"><i></i></div>
+      <div class="blood-smile" style="left:900px;top:80px;transform:rotate(9deg);"><i></i></div>
+      <div class="blood-smile" style="left:1220px;top:310px;transform:rotate(-7deg);"><i></i></div>
+      <div class="blood-smile" style="left:260px;top:520px;transform:rotate(13deg);"><i></i></div>
+      <div class="blood-smile" style="left:720px;top:650px;transform:rotate(-10deg);"><i></i></div>
+      <div class="blood-smile" style="left:1120px;top:760px;transform:rotate(8deg);"><i></i></div>
+      <div class="horror-sign" id="horror-sign">
+        <div class="horror-sign-board">3</div>
+        <div class="horror-sign-post"></div>
+      </div>
+      <div class="horror-feng" id="horror-feng" style="left:1580px;top:170px;">
+        <div class="hf-arm left"></div><div class="hf-arm right"></div>
+        <div class="hf-head">
+          <span class="hf-mouth"></span><span class="hf-crack c1"></span><span class="hf-crack c2"></span>
+        </div>
+        <div class="hf-body">
+          <span class="hf-wound w1"></span><span class="hf-wound w2"></span>
+        </div>
+        <div class="hf-sternum"></div>
+        <div class="hf-bone b1"></div><div class="hf-bone b2"></div><div class="hf-bone b3"></div>
+        <div class="hf-drip d1"></div><div class="hf-drip d2"></div><div class="hf-drip d3"></div>
+      </div>
+    </div>
+    <div id="horror-fog"></div>
+    <div id="horror-scare" aria-hidden="true">
+      <div class="scare-head" id="horror-scare-head"></div>
+    </div>
+    <div id="horror-red" aria-hidden="true"></div>
+    <div id="horror-countdown" aria-live="polite"></div>
+    <div id="horror-color" aria-hidden="true"></div>
+    <div class="horror-player" id="horror-player" style="left:180px;top:900px;"></div>
+    <div id="horror-hint">在固定大地图中寻找左上角房间的钥匙；冯打不死，主角不能攻击。</div>
+    <div id="horror-skill" style="display:none;">技能：▓▒░█</div>
+  </div>
+
+  <div id="horror-blue" aria-hidden="true">
+    <div class="blue-blood-grid" id="blue-blood-grid"></div>
+  </div>
+
   <div id="debug-panel" style="display:none;position:fixed;left:6px;top:6px;z-index:9999;background:rgba(0,0,0,.72);color:#8cff8c;font:11px/1.5 monospace;padding:6px 8px;border-radius:6px;max-width:60vw;pointer-events:none;"></div>
 
 </div>
 
 <script>
 (function () {
-  var MAX_HP = 5;
+  var MAX_HP = 3;
   var NORMAL_BOSS_HP = 25; // 简单难度冯血量（默认）
   var ULT_BOSS_HP = 50;
   var SECOND_HP = 100;
@@ -965,9 +1551,34 @@
   var SECRET_LASER_DMG = 2;
   var SECRET_BULLET_DMG = 3;
   var SECRET_KNIFE_DMG = 4;
-  var SECRET_XING_HP = 10;    // 秘密基地邢的生命（10 点）
-  var SECRET_XING_DMG = 2;    // 邢每发子弹伤害
-  var SECRET_XING_KEY = 'feng_secret_xing_dead_v1'; // 邢永久死亡的本地存档键
+  var SECRET_XING_HP = 3;     // 秘密基地邢的生命（3 点）
+  var SECRET_XING_DMG = 2;    // 邢每发子弹伤害（旧默认；第一关/第二关在 xingFire 内按关卡覆盖）
+  // 主角邢的枪子弹伤害：简单1、普通1、中等2、困难2；隐藏第一关1、第二关2、第三关3
+  function xingBulletDmg() {
+    if (state.char === '邢') {
+      if (state.phase === 'secret') return 1;
+      if (state.phase === 'secret2') return 2;
+      if (state.phase === 'secret3') return 3;
+      if (state.phase === 'normal' || state.phase === 'company' || state.phase === 'second') {
+        return (state.difficulty === 3 || state.difficulty === 4) ? 2 : 1;
+      }
+    }
+    return SPECIAL_DMG;
+  }
+  // 协助邢（非主角）的枪子弹伤害：隐藏第一关1、第二关2、第三关3
+  function xingAssistDmg() {
+    if (state.phase === 'secret') return 1;
+    if (state.phase === 'secret2') return 2;
+    if (state.phase === 'secret3') return 3;
+    return SECRET_XING_DMG;
+  }
+  // 邢的生死/残血只保存在本次游戏会话内存中：失败重开、继续游戏不复活、不回满；
+  // 退出对话并重新点进游戏（页面重新加载）后，state 重置，邢恢复初始 3 血。
+  var SECRET_BOSS_KEY = 'feng_secret_boss_hp_v1'; // 旧版第一关残血本地键：现已不写入、不读取，仅用于清理历史残留
+  var SECRET2_BOSS_KEY = 'feng_secret2_boss_hp_v1'; // 第二关冯残血持久化：失败重开保留，通关进入第三关后清除
+  var SECRET2_HP = 500;       // 隐藏关卡第二关冯的血量（红色背景、一击致命）
+  var SECRET2_DMG = 3;        // 第二关冯所有攻击命中玩家的统一伤害
+  var SECRET2_GUN_DMG = 2;    // 第二关玩家无限手枪每发伤害
   // 四难度配置：血量、攻击类型、伤害、单发/多发上限、随机节奏
   var DIFFS = {
     1: { name: '简单', key: 'easy', hp: 25, circleMax: 2, laser: false, bullet: false, knife: false, shell: false, gun: false },
@@ -975,7 +1586,7 @@
     3: { name: '中等', key: 'medium', hp: 60, circleMax: 2, laser: true, laserDmg: 2, bullet: true, bulletMax: 3, bulletDmg: 3, knife: false, shell: false, gun: false },
     4: { name: '困难', key: 'hard', hp: 100, circleMax: 2, laser: true, laserDmg: 2, bullet: true, bulletMax: 3, bulletDmg: 3, knife: true, knifeMax: 4, knifeDmg: 4, shell: true, shellDmg: 4, gun: true }
   };
-  var KNIFE_SPEED = 300;
+  var KNIFE_SPEED = 340;
   var SHELL_WARN_MS = 900;
   var SHELL_RADIUS = 54;
   // 第二关近战突刺阶段：剩余血量阈值与节奏
@@ -996,8 +1607,27 @@
   var PBULLET_SPEED = 430;
   var XBULLET_SPEED = 520;
   var XING_FIRE_INTERVAL = 900;
-  var XING_MAX_HP = 5;
+  var XING_MAX_AMMO = 25;
+  var XING_RELOAD_MS = 5000;
+  var XING_MAX_HP = 3;
   var XING_HURT_INV = 800;
+  // 第三关及相关战斗：邢固定 3 血；高、许统一 3 血。
+  var L3_XING_HP = 3;
+  var L3_COMP_HP = 3;
+
+  // 高、许：普通、中等、困难、第三关及相关流程均为 3 血。
+  // 邢在所有模式中固定 3 血。
+  function playerMaxHp(char, difficulty) {
+    if (char === '邢') {
+      if (state.phase === 'secret3') return L3_XING_HP;
+      return XING_MAX_HP;
+    }
+    if (difficulty === 4 || state.phase === 'company' || state.phase === 'second'
+      || state.phase === 'secret' || state.phase === 'secret2' || state.phase === 'secret3') {
+      return L3_COMP_HP;
+    }
+    return MAX_HP;
+  }
   var INVINCIBLE = 1000;
   var CIRCLE_CD = 450;
   var LASER_CD = 900;
@@ -1008,7 +1638,6 @@
 
   var screens = {
     start: document.getElementById('screen-start'),
-    time: document.getElementById('screen-time'),
     duration: document.getElementById('screen-duration'),
     select: document.getElementById('screen-select'),
     battle: document.getElementById('screen-battle'),
@@ -1030,6 +1659,8 @@
   var bossName = document.getElementById('bossName');
   var timerEl = document.getElementById('timer');
   var timeHint = document.getElementById('timeHint');
+  var selectTitle = document.getElementById('selectTitle');
+  var charCircles = Array.prototype.slice.call(document.querySelectorAll('.char-circle'));
   var fireBtn = document.getElementById('fireBtn');
   var toastEl = document.getElementById('toast');
   var bossSay = document.getElementById('bossSay');
@@ -1039,13 +1670,39 @@
   var knifeEl = fengEl.querySelector('.knife');
   var knifeArm = fengEl.querySelector('.k-arm');
   var ammoHud = document.getElementById('ammoHud');
+  var homeBtnEl = document.getElementById('btn-home');
   var ammoNum = document.getElementById('ammoNum');
   var tipText = document.getElementById('tipText');
   var modeBtns = document.querySelectorAll('.mode');
+  var modeSwitch = document.querySelector('.mode-switch');
+  var jumpToast = document.getElementById('jump-toast');
+  var glitchOverlay = document.getElementById('glitch-overlay');
+  var glitchContinue = document.getElementById('glitch-continue');
+  var glitchRetry = document.getElementById('glitch-retry');
+  var horrorExplore = document.getElementById('horror-explore');
+  var horrorWorld = document.getElementById('horror-world');
+  var horrorPlayer = document.getElementById('horror-player');
+  var horrorFeng = document.getElementById('horror-feng');
+  var horrorKey = document.getElementById('horror-key');
+  var horrorDoor = document.getElementById('horror-door');
+  var horrorExit = document.getElementById('horror-exit');
+  var horrorHint = document.getElementById('horror-hint');
+  var horrorSkill = document.getElementById('horror-skill');
+  var horrorFog = document.getElementById('horror-fog');
+  var horrorScare = document.getElementById('horror-scare');
+  var horrorScareHead = document.getElementById('horror-scare-head');
+  var horrorRed = document.getElementById('horror-red');
+  var horrorCountdown = document.getElementById('horror-countdown');
+  var horrorColor = document.getElementById('horror-color');
+  var horrorSign = document.getElementById('horror-sign');
+  var horrorSignBoard = horrorSign.querySelector('.horror-sign-board');
+  var horrorBlue = document.getElementById('horror-blue');
+  var blueGrid = document.getElementById('blue-blood-grid');
 
   var state = {
     char: '高',
     hp: MAX_HP,
+    maxHp: MAX_HP,
     bossHp: NORMAL_BOSS_HP,
     totalTime: 30,
     timeLeft: 30,
@@ -1071,6 +1728,12 @@
     xingHp: XING_MAX_HP,
     xingMaxHp: XING_MAX_HP,
     xingInvincibleUntil: 0,
+    xingAmmo: XING_MAX_AMMO,
+    xingReloadUntil: 0,
+    secretXingInited: false, // 本会话是否已首次进入隐藏关卡并初始化邢（仅内存；重载后重置为 false）
+    secretCompanion: null,   // 隐藏关选择邢后，再选择的许/高同伴
+    secretCompanionPending: false, // 隐藏关选邢后，等待选择许或高
+    secret1EntryCount: 0,    // 本会话第一关进入次数（仅内存，重载归零）：1=彩蛋开场，2=怎么又来了，>=3 静默
     ultHp: ULT_BOSS_HP,
     introShown: false,
     ultDefeated: false,
@@ -1081,6 +1744,8 @@
     secretPity: {},           // 秘密基地各攻击连续未出轮数（保底，避免长期只发圆球）
     spawnCount: { circle: 0, laser: 0, bullet: 0, knife: 0 }, // 运行时累计生成计数（调试用）
     standaloneSecret: false,
+    secretStage: 0,            // 秘密基地进度：1=基地战，2=通关后第二关，0=未进入
+    infiniteGun: false,        // 第二关玩家无限手枪（不耗弹药）
     secondAttackAt: 0,
     meleeActive: false,
     fengX: 0, fengY: 0,
@@ -1103,17 +1768,69 @@
     snapshot: null,
     // 四难度推进
     difficulty: 1,
+    lastEndReason: '',
+    hardDeathNoHome: false,
     nextAttackAt: 0,
     shellAt: 0,
     knives: [],
     shells: [],
-    stageCleared: false
+    stageCleared: false,
+    // 困难 34 血故障演出
+    glitchArmed: false,
+    glitchTriggered: false,
+    glitchWarningTimer: 0,
+    glitchContinueTimer: 0,
+    glitchBuzzTimer: 0,
+    preGlitchTimeLeft: null,
+    // 恐怖探索
+    horrorActive: false,
+    horrorHasKey: false,
+    horrorDoorOpen: false,
+    horrorExitStarted: false,
+    horrorBlueStartedAt: 0,
+    horrorBuzzStartedAt: 0,
+    horrorRaf: 0,
+    horrorKeys: {},
+    horrorTargetX: 180,
+    horrorTargetY: 900,
+    horrorDragging: false,
+    horrorBalls: [],
+    horrorLastBallAt: 0,
+    horrorPlayerX: 180,
+    horrorPlayerY: 900,
+    horrorCameraX: 0,
+    horrorCameraY: 0,
+    horrorFengX: 250,
+    horrorFengY: 580,
+    horrorScareArmed: true,
+    horrorScareActive: false,
+    horrorScareTimer: null,
+    horrorScareCtx: null,
+    horrorDeathCount: 3,
+    horrorCountActive: false,
+    horrorCountTimer: null,
+    horrorColorActive: false,
+    horrorColorTimer: null,
+    horrorPhase: 'explore',
+    horrorPhaseDeadline: 0,
+    horrorColorStep: 0,
+    horrorColorToken: 0,
+    horrorWatchdogTimer: null,
+    horrorReturning: false,
+    horrorBuzzOsc: null,
+    horrorBuzzGain: null
   };
 
   function show(name) {
     Object.keys(screens).forEach(function (k) {
       screens[k].classList.toggle('active', k === name);
     });
+    if (name === 'battle') updateModeUI();
+    // 任何路径切到困难死亡结算时，都不允许首页按钮重新出现。
+    if (name === 'result' && state.hardDeathNoHome) {
+      var hardHomeBtn = document.getElementById('btn-home');
+      if (hardHomeBtn) hardHomeBtn.remove();
+    }
   }
 
   function showToast(msg, dur) {
@@ -1125,9 +1842,688 @@
     }, dur || 1800);
   }
 
+  var jumpToastTimer = 0;
+  function showJumpToast(msg) {
+    jumpToast.textContent = msg;
+    jumpToast.classList.add('show');
+    clearTimeout(jumpToastTimer);
+    jumpToastTimer = setTimeout(function () {
+      jumpToast.classList.remove('show');
+    }, 2600);
+  }
+
+  function completeForcedStage() {
+    if (state.difficulty >= 4) return;
+    state.running = false;
+    cancelAnimationFrame(state.raf);
+    clearInterval(state.timerId);
+    clearEntities();
+    clearMeleeUI();
+    playerEl.classList.remove('armed');
+    ammoHud.classList.remove('show');
+    state.stageCleared = true;
+    state.difficulty += 1;
+    state.hp = Math.min(state.hp, playerMaxHp(state.char, state.difficulty));
+    showJumpToast('你已跳级到' + DIFFS[state.difficulty].name);
+    openDuration('battle');
+  }
+
+  function triggerGlitch() {
+    if (state.glitchTriggered || state.phase !== 'normal' || state.difficulty !== 4) return;
+    state.glitchTriggered = true;
+    state.glitchArmed = true;
+    state.preGlitchTimeLeft = state.timeLeft;
+    state.running = false;
+    cancelAnimationFrame(state.raf);
+    clearInterval(state.timerId);
+    clearEntities();
+    clearMeleeUI();
+    playerEl.classList.remove('armed');
+    ammoHud.classList.remove('show');
+    glitchOverlay.classList.remove('ready');
+    glitchOverlay.classList.add('show');
+    clearTimeout(state.glitchWarningTimer);
+    state.glitchWarningTimer = setTimeout(function () {
+      glitchOverlay.classList.add('ready');
+    }, 5000);
+  }
+
+  function restoreNormalSkills() {
+    modeBtns.forEach(function (btn) {
+      if (btn.dataset.originalText) btn.textContent = btn.dataset.originalText;
+      btn.disabled = false;
+      btn.style.pointerEvents = '';
+    });
+    if (horrorSkill) horrorSkill.style.display = 'none';
+  }
+
+  function garbleSkills() {
+    var garble = ['▓', '▒', '░', '█', '◇', '◆', '□', '■', '╳', '◌'];
+    modeBtns.forEach(function (btn) {
+      if (!btn.dataset.originalText) btn.dataset.originalText = btn.textContent;
+      var text = '';
+      for (var i = 0; i < 4; i++) text += garble[Math.floor(Math.random() * garble.length)];
+      btn.textContent = text;
+      btn.disabled = true;
+      btn.style.pointerEvents = 'none';
+    });
+    if (horrorSkill) {
+      var skillText = '';
+      for (var i = 0; i < 6; i++) skillText += garble[Math.floor(Math.random() * garble.length)];
+      horrorSkill.textContent = '技能：' + skillText;
+      horrorSkill.style.display = '';
+    }
+  }
+
+  function resetHorrorWorld() {
+    state.horrorHasKey = false;
+    state.horrorDoorOpen = false;
+    state.horrorExitStarted = false;
+    state.horrorTargetX = 180;
+    state.horrorTargetY = 900;
+    state.horrorPlayerX = 180;
+    state.horrorPlayerY = 900;
+    state.horrorFengX = 1580;
+    state.horrorFengY = 170;
+    state.horrorCameraX = 0;
+    state.horrorCameraY = 0;
+    state.horrorLastFrame = 0;
+    state.horrorLastBallAt = 0;
+    cancelAnimationFrame(state.horrorRaf);
+    clearTimeout(state.horrorScareTimer);
+    clearTimeout(state.horrorCountTimer);
+    clearTimeout(state.horrorColorTimer);
+    clearInterval(state.horrorWatchdogTimer);
+    state.horrorScareTimer = null;
+    state.horrorCountTimer = null;
+    state.horrorColorTimer = null;
+    state.horrorWatchdogTimer = null;
+    state.horrorScareActive = false;
+    state.horrorCountActive = false;
+    state.horrorColorActive = false;
+    state.horrorDeathCount = 3;
+    state.horrorPhase = 'explore';
+    state.horrorPhaseDeadline = 0;
+    state.horrorColorStep = 0;
+    state.horrorColorToken = 0;
+    state.horrorScareArmed = true;
+    horrorScare.classList.remove('show');
+    horrorRed.classList.remove('show');
+    horrorRed.style.display = 'none';
+    horrorCountdown.classList.remove('show');
+    horrorColor.classList.remove('show');
+    horrorSign.classList.remove('show');
+    horrorSign.style.display = 'none';
+    horrorSignBoard.textContent = '3';
+    horrorExplore.classList.remove('scare-shake');
+    horrorScareHead.innerHTML = '';
+    state.horrorKeys = {};
+    state.horrorBalls.forEach(function (b) { if (b.el && b.el.parentNode) b.el.remove(); });
+    state.horrorBalls = [];
+    horrorKey.style.display = '';
+    horrorDoor.classList.remove('open');
+    horrorExit.classList.remove('show');
+    horrorHint.textContent = '在固定大地图中寻找左上角房间的钥匙；冯打不死，主角不能攻击。';
+    horrorPlayer.style.left = '180px';
+    horrorPlayer.style.top = '900px';
+    horrorFeng.style.display = '';
+    horrorFeng.style.left = '1580px';
+    horrorFeng.style.top = '170px';
+    horrorFeng.style.opacity = '';
+    horrorFeng.style.filter = '';
+    horrorWorld.style.transform = 'translate(0,0)';
+  }
+
+  function startHorror() {
+    clearTimeout(state.glitchWarningTimer);
+    glitchOverlay.classList.remove('show', 'ready');
+    state.horrorActive = true;
+    // 恐怖逃生探索区：高、许、邢统一 3 血；离开时恢复普通战斗原有血量。
+    state.preHorrorHp = state.hp;
+    state.preHorrorMaxHp = state.maxHp;
+    state.preHorrorXingHp = state.xingHp;
+    state.preHorrorXingMaxHp = state.xingMaxHp;
+    state.maxHp = 3;
+    state.hp = 3;
+    state.xingHp = 3;
+    state.xingMaxHp = 3;
+    renderHp();
+    resetHorrorWorld();
+    garbleSkills();
+    horrorExplore.classList.add('show');
+    horrorExplore.setAttribute('aria-hidden', 'false');
+    var now = performance.now();
+    state.horrorLastFrame = now;
+    state.horrorLastBallAt = now + 1200;
+    state.horrorRaf = requestAnimationFrame(horrorLoop);
+    startHorrorWatchdog();
+  }
+
+  function startHorrorWatchdog() {
+    clearInterval(state.horrorWatchdogTimer);
+    state.horrorWatchdogTimer = setInterval(function () {
+      if (!state.horrorActive) return;
+      var now = performance.now();
+      if (now < state.horrorPhaseDeadline) return;
+      if (state.horrorPhase === 'scare') completeHorrorScare();
+      else if (state.horrorPhase === 'count') completeHorrorCount();
+      else if (state.horrorPhase === 'color') advanceHorrorColor(true);
+    }, 500);
+  }
+
+  function horrorMoveTarget(clientX, clientY) {
+    var rect = horrorExplore.getBoundingClientRect();
+    state.horrorTargetX = Math.max(0, Math.min(1800, clientX - rect.left + state.horrorCameraX));
+    state.horrorTargetY = Math.max(0, Math.min(1100, clientY - rect.top + state.horrorCameraY));
+  }
+
+  function horrorSpawnBall(now) {
+    var el = document.createElement('div');
+    el.className = 'horror-ball';
+    el.innerHTML = '<i></i>';
+    horrorWorld.appendChild(el);
+    var dx = state.horrorPlayerX - state.horrorFengX;
+    var dy = state.horrorPlayerY - state.horrorFengY;
+    var len = Math.hypot(dx, dy) || 1;
+    state.horrorBalls.push({
+      el: el,
+      x: state.horrorFengX + 59,
+      y: state.horrorFengY + 75,
+      vx: dx / len * 155,
+      vy: dy / len * 155,
+      born: now
+    });
+  }
+
+  function horrorLoop(now) {
+    if (!state.horrorActive) return;
+    var dt = Math.min(0.05, (now - (state.horrorLastFrame || now)) / 1000);
+    state.horrorLastFrame = now;
+    if (state.horrorScareActive || state.horrorCountActive || state.horrorColorActive) {
+      state.horrorRaf = requestAnimationFrame(horrorLoop);
+      return;
+    }
+    var speed = 255;
+    var dx = 0, dy = 0;
+    if (state.horrorKeys.ArrowLeft || state.horrorKeys.a || state.horrorKeys.A) dx -= 1;
+    if (state.horrorKeys.ArrowRight || state.horrorKeys.d || state.horrorKeys.D) dx += 1;
+    if (state.horrorKeys.ArrowUp || state.horrorKeys.w || state.horrorKeys.W) dy -= 1;
+    if (state.horrorKeys.ArrowDown || state.horrorKeys.s || state.horrorKeys.S) dy += 1;
+    if (dx || dy) {
+      var l = Math.hypot(dx, dy);
+      state.horrorPlayerX += dx / l * speed * dt;
+      state.horrorPlayerY += dy / l * speed * dt;
+      state.horrorTargetX = state.horrorPlayerX;
+      state.horrorTargetY = state.horrorPlayerY;
+    } else {
+      var tx = state.horrorTargetX - state.horrorPlayerX;
+      var ty = state.horrorTargetY - state.horrorPlayerY;
+      var dist = Math.hypot(tx, ty);
+      if (dist > 3) {
+        var step = Math.min(dist, speed * dt);
+        state.horrorPlayerX += tx / dist * step;
+        state.horrorPlayerY += ty / dist * step;
+      }
+    }
+    state.horrorPlayerX = Math.max(21, Math.min(1779, state.horrorPlayerX));
+    state.horrorPlayerY = Math.max(21, Math.min(1079, state.horrorPlayerY));
+
+    // 冯在固定大地图中持续追击；速度低于玩家，避免一进入就被贴脸。
+    var fcx = state.horrorFengX + 66;
+    var fcy = state.horrorFengY + 86;
+    var fdx = state.horrorPlayerX - fcx;
+    var fdy = state.horrorPlayerY - fcy;
+    var fdist = Math.hypot(fdx, fdy);
+    if (fdist > 118) {
+      var chaseStep = Math.min(fdist - 118, 118 * dt);
+      state.horrorFengX += fdx / fdist * chaseStep;
+      state.horrorFengY += fdy / fdist * chaseStep;
+      state.horrorFengX = Math.max(18, Math.min(1650, state.horrorFengX));
+      state.horrorFengY = Math.max(18, Math.min(928, state.horrorFengY));
+    }
+    horrorFeng.style.left = state.horrorFengX + 'px';
+    horrorFeng.style.top = state.horrorFengY + 'px';
+
+    var vw = horrorExplore.clientWidth || window.innerWidth;
+    var vh = horrorExplore.clientHeight || window.innerHeight;
+    state.horrorCameraX = Math.max(0, Math.min(1800 - vw, state.horrorPlayerX - vw / 2));
+    state.horrorCameraY = Math.max(0, Math.min(1100 - vh, state.horrorPlayerY - vh / 2));
+    horrorWorld.style.transform = 'translate(' + (-state.horrorCameraX) + 'px,' + (-state.horrorCameraY) + 'px)';
+    horrorPlayer.style.left = (state.horrorPlayerX - state.horrorCameraX - 21) + 'px';
+    horrorPlayer.style.top = (state.horrorPlayerY - state.horrorCameraY - 21) + 'px';
+    var fx = state.horrorFengX + 59 - state.horrorCameraX;
+    var fy = state.horrorFengY + 75 - state.horrorCameraY;
+    var px = state.horrorPlayerX - state.horrorCameraX;
+    var py = state.horrorPlayerY - state.horrorCameraY;
+    var visibleFengDist = Math.hypot(
+      state.horrorPlayerX - (state.horrorFengX + 66),
+      state.horrorPlayerY - (state.horrorFengY + 86)
+    );
+    // 远处只保留极淡的血迹轮廓，靠近后才完整显出破损、骨骼和血迹。
+    var fengNear = Math.max(0, Math.min(1, (560 - visibleFengDist) / 330));
+    horrorFeng.style.opacity = (0.16 + fengNear * 0.84).toFixed(3);
+    horrorFeng.style.filter =
+      'drop-shadow(0 0 ' + (18 + fengNear * 18) + 'px rgba(150,0,0,.42)) brightness(' +
+      (0.56 + fengNear * 0.52).toFixed(3) + ') contrast(1.08)';
+    horrorFog.style.backgroundImage =
+      'radial-gradient(circle at ' + px + 'px ' + py + 'px, rgba(240,232,218,.30) 0 180px, rgba(240,232,218,.15) 330px, rgba(240,232,218,0) 480px), ' +
+      'radial-gradient(circle at ' + px + 'px ' + py + 'px, rgba(0,0,0,0) 0 320px, rgba(28,23,20,.10) 520px, rgba(20,16,14,.22) 780px, rgba(10,8,7,.42) 1050px)';
+
+    if (visibleFengDist > 280) state.horrorScareArmed = true;
+    if (state.horrorScareArmed && visibleFengDist < 150) {
+      triggerHorrorScare(now);
+      return;
+    }
+
+    if (now >= state.horrorLastBallAt) {
+      horrorSpawnBall(now);
+      state.horrorLastBallAt = now + 1150;
+    }
+    for (var i = state.horrorBalls.length - 1; i >= 0; i--) {
+      var b = state.horrorBalls[i];
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.el.style.left = (b.x - 14) + 'px';
+      b.el.style.top = (b.y - 14) + 'px';
+      if (now - b.born > 9000 || b.x < -40 || b.x > 1840 || b.y < -40 || b.y > 1140) {
+        b.el.remove();
+        state.horrorBalls.splice(i, 1);
+      }
+    }
+
+    if (!state.horrorHasKey) {
+      var kx = 242, ky = 201;
+      if (Math.hypot(state.horrorPlayerX - kx, state.horrorPlayerY - ky) < 58) {
+        state.horrorHasKey = true;
+        horrorKey.style.display = 'none';
+        horrorHint.textContent = '拿到钥匙了。去右下角上锁房间开门。';
+      }
+    }
+    if (!state.horrorDoorOpen) {
+      var dxDoor = 1537, dyDoor = 906;
+      if (Math.hypot(state.horrorPlayerX - dxDoor, state.horrorPlayerY - dyDoor) < 78) {
+        if (state.horrorHasKey) {
+          state.horrorDoorOpen = true;
+          horrorDoor.classList.add('open');
+          horrorExit.classList.add('show');
+          horrorHint.textContent = '门开了，进入右下角出口逃出去。';
+        } else {
+          horrorHint.textContent = '门锁着。先去左上角房间拿钥匙。';
+        }
+      }
+    }
+    if (state.horrorDoorOpen && !state.horrorExitStarted) {
+      if (state.horrorPlayerX > 1465 && state.horrorPlayerX < 1615 &&
+          state.horrorPlayerY > 798 && state.horrorPlayerY < 968) {
+        startHorrorBlue();
+        return;
+      }
+    }
+    state.horrorRaf = requestAnimationFrame(horrorLoop);
+  }
+
+  function triggerHorrorScare(now) {
+    if (state.horrorScareActive) return;
+    state.horrorScareActive = true;
+    state.horrorScareArmed = false;
+    var head = horrorFeng.querySelector('.hf-head');
+    horrorScareHead.innerHTML = head ? head.outerHTML : '';
+    var fitScale = Math.min(
+      (window.innerWidth * 0.86) / 62,
+      (window.innerHeight * 0.76) / 60
+    );
+    var scareScale = Math.max(2.35, Math.min(5.4, fitScale));
+    horrorScareHead.style.setProperty('--scare-scale', scareScale.toFixed(3));
+    horrorScare.classList.add('show');
+    horrorExplore.classList.add('scare-shake');
+    playHorrorScareSound();
+    clearTimeout(state.horrorScareTimer);
+    state.horrorPhase = 'scare';
+    state.horrorPhaseDeadline = performance.now() + 3000 + 800;
+    state.horrorScareTimer = setTimeout(completeHorrorScare, 3000);
+    // 触发当帧不再继续执行移动逻辑，但必须立即续上主循环，否则计数结束后会停摆。
+    state.horrorRaf = requestAnimationFrame(horrorLoop);
+  }
+
+  function completeHorrorScare() {
+    if (state.horrorPhase !== 'scare') return;
+    clearTimeout(state.horrorScareTimer);
+    state.horrorScareTimer = null;
+    horrorScare.classList.remove('show');
+    horrorExplore.classList.remove('scare-shake');
+    horrorScareHead.innerHTML = '';
+    state.horrorScareActive = false;
+    state.horrorPhase = 'count';
+    state.horrorCountActive = true;
+    state.horrorPhaseDeadline = performance.now() + 1200 + 800;
+    horrorCountdown.textContent = String(state.horrorDeathCount);
+    horrorSignBoard.textContent = String(state.horrorDeathCount);
+    var signX = Math.max(20, Math.min(1690, state.horrorPlayerX + 72));
+    var signY = Math.max(20, Math.min(980, state.horrorPlayerY - 92));
+    horrorSign.style.left = signX + 'px';
+    horrorSign.style.top = signY + 'px';
+    horrorSign.style.display = 'block';
+    horrorSign.classList.add('show');
+    horrorRed.classList.add('show');
+    horrorRed.style.display = 'block';
+    horrorCountdown.classList.add('show');
+    horrorExplore.style.pointerEvents = 'auto';
+    state.horrorDragging = false;
+    clearTimeout(state.horrorCountTimer);
+    state.horrorCountTimer = setTimeout(completeHorrorCount, 1200);
+  }
+
+  function completeHorrorCount() {
+    if (state.horrorPhase !== 'count') return;
+    clearTimeout(state.horrorCountTimer);
+    state.horrorCountTimer = null;
+    horrorCountdown.classList.remove('show');
+    state.horrorCountActive = false;
+    state.horrorDeathCount -= 1;
+    if (state.horrorDeathCount > 0) {
+      resumeAfterDeath();
+    } else {
+      finishHorrorExit();
+    }
+  }
+
+  function resumeAfterDeath() {
+    // 不重置钥匙、门、玩家和已探索进度；只把冯重新放到远处，供下一次追击。
+    state.horrorPhase = 'explore';
+    state.horrorPhaseDeadline = 0;
+    state.horrorScareActive = false;
+    state.horrorCountActive = false;
+    state.horrorDragging = false;
+    horrorCountdown.classList.remove('show');
+    horrorRed.classList.remove('show');
+    horrorRed.style.display = 'none';
+    horrorScare.classList.remove('show');
+    horrorExplore.classList.remove('scare-shake');
+    horrorExplore.style.pointerEvents = 'auto';
+    state.horrorFengX = 1580;
+    state.horrorFengY = 170;
+    horrorFeng.style.left = '1580px';
+    horrorFeng.style.top = '170px';
+    horrorFeng.style.opacity = '';
+    horrorFeng.style.filter = '';
+    state.horrorScareArmed = true;
+    state.horrorLastFrame = performance.now();
+    cancelAnimationFrame(state.horrorRaf);
+    state.horrorRaf = requestAnimationFrame(horrorLoop);
+  }
+
+  function beginHorrorEndColors() {
+    state.horrorPhase = 'color';
+    state.horrorColorActive = true;
+    state.horrorColorStep = 0;
+    state.horrorColorToken += 1;
+    horrorColor.classList.remove('show');
+    horrorRed.classList.remove('show');
+    advanceHorrorColor();
+  }
+
+  function advanceHorrorColor() {
+    if (state.horrorPhase !== 'color') return;
+    clearTimeout(state.horrorColorTimer);
+    state.horrorColorTimer = null;
+    var token = state.horrorColorToken;
+    var colors = [
+      { bg: '#073b8f', duration: 850 },
+      { bg: '#e8c500', duration: 850 },
+      { bg: '#087a3c', duration: 850 }
+    ];
+    if (state.horrorColorStep < colors.length) {
+      var item = colors[state.horrorColorStep];
+      horrorColor.style.background = item.bg;
+      horrorColor.classList.add('show');
+      state.horrorColorStep += 1;
+      state.horrorPhaseDeadline = performance.now() + item.duration + 800;
+      state.horrorColorTimer = setTimeout(function () {
+        if (token === state.horrorColorToken) advanceHorrorColor();
+      }, item.duration);
+    } else {
+      horrorColor.classList.remove('show');
+      horrorRed.classList.add('show');
+      state.horrorPhaseDeadline = performance.now() + 1300 + 800;
+      state.horrorColorTimer = setTimeout(function () {
+        if (token === state.horrorColorToken) finishHorrorExit();
+      }, 1300);
+    }
+  }
+
+  function finishHorrorExit() {
+    if (state.horrorPhase === 'exit') return;
+    state.horrorPhase = 'exit';
+    state.horrorPhaseDeadline = 0;
+    clearTimeout(state.horrorColorTimer);
+    clearInterval(state.horrorWatchdogTimer);
+    state.horrorColorTimer = null;
+    state.horrorWatchdogTimer = null;
+    state.horrorColorActive = false;
+    horrorColor.classList.remove('show');
+    horrorCountdown.classList.remove('show');
+    // 第三次数字结束后保留血迹红屏，直到游戏画面整体消失。
+    horrorRed.classList.add('show');
+    horrorRed.style.display = 'block';
+    state.horrorActive = false;
+    cancelAnimationFrame(state.horrorRaf);
+    try { window.close(); } catch (e) {}
+    try { window.parent.postMessage({ type: 'doubao-close-game' }, '*'); } catch (e) {}
+    setTimeout(function () { document.documentElement.style.display = 'none'; }, 400);
+  }
+
+  function playHorrorScareSound() {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    try {
+      var ctx = state.horrorScareCtx || new Ctx();
+      state.horrorScareCtx = ctx;
+      if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+      var t = ctx.currentTime;
+      var master = ctx.createGain();
+      master.gain.setValueAtTime(0.0001, t);
+      master.gain.exponentialRampToValueAtTime(0.3, t + 0.012);
+      master.gain.setValueAtTime(0.22, t + 2.45);
+      master.gain.exponentialRampToValueAtTime(0.0001, t + 2.98);
+      master.connect(ctx.destination);
+
+      // 突然爆音：低频冲击，不使用真实血腥音效。
+      var boom = ctx.createOscillator();
+      var boomGain = ctx.createGain();
+      boom.type = 'sine';
+      boom.frequency.setValueAtTime(155, t);
+      boom.frequency.exponentialRampToValueAtTime(31, t + 0.48);
+      boomGain.gain.setValueAtTime(0.0001, t);
+      boomGain.gain.exponentialRampToValueAtTime(0.52, t + 0.018);
+      boomGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      boom.connect(boomGain);
+      boomGain.connect(master);
+      boom.start(t);
+      boom.stop(t + 0.6);
+
+      // 尖锐突刺：不和谐高频短音，与头部突然贴近同步。
+      [880, 932, 1318].forEach(function (freq, index) {
+        var sting = ctx.createOscillator();
+        var stingGain = ctx.createGain();
+        sting.type = index === 2 ? 'triangle' : 'sawtooth';
+        sting.frequency.setValueAtTime(freq, t + 0.012);
+        sting.frequency.exponentialRampToValueAtTime(freq * 0.72, t + 0.62);
+        stingGain.gain.setValueAtTime(0.0001, t + 0.012);
+        stingGain.gain.exponentialRampToValueAtTime(index === 2 ? 0.09 : 0.13, t + 0.03);
+        stingGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.68);
+        sting.connect(stingGain);
+        stingGain.connect(master);
+        sting.start(t + 0.012);
+        sting.stop(t + 0.72);
+      });
+
+      // 持续低沉轰鸣，撑满 3 秒突脸。
+      [42, 48, 56].forEach(function (freq, index) {
+        var rumble = ctx.createOscillator();
+        var rumbleGain = ctx.createGain();
+        rumble.type = 'sawtooth';
+        rumble.frequency.setValueAtTime(freq, t);
+        rumble.frequency.linearRampToValueAtTime(freq * 0.82, t + 2.8);
+        rumbleGain.gain.setValueAtTime(index === 0 ? 0.055 : 0.032, t);
+        rumbleGain.gain.setValueAtTime(index === 0 ? 0.045 : 0.026, t + 2.4);
+        rumbleGain.gain.exponentialRampToValueAtTime(0.0001, t + 2.98);
+        rumble.connect(rumbleGain);
+        rumbleGain.connect(master);
+        rumble.start(t);
+        rumble.stop(t + 3.05);
+      });
+
+      // 短促噪声爆点和低频风声，均为合成音效。
+      var burstLength = Math.floor(ctx.sampleRate * 0.55);
+      var burstBuffer = ctx.createBuffer(1, burstLength, ctx.sampleRate);
+      var burstData = burstBuffer.getChannelData(0);
+      for (var i = 0; i < burstLength; i++) {
+        burstData[i] = (Math.random() * 2 - 1) * (1 - i / burstLength);
+      }
+      var burst = ctx.createBufferSource();
+      burst.buffer = burstBuffer;
+      var burstFilter = ctx.createBiquadFilter();
+      burstFilter.type = 'highpass';
+      burstFilter.frequency.value = 1150;
+      var burstGain = ctx.createGain();
+      burstGain.gain.setValueAtTime(0.22, t);
+      burstGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      burst.connect(burstFilter);
+      burstFilter.connect(burstGain);
+      burstGain.connect(master);
+      burst.start(t);
+
+      var windLength = Math.floor(ctx.sampleRate * 2.8);
+      var windBuffer = ctx.createBuffer(1, windLength, ctx.sampleRate);
+      var windData = windBuffer.getChannelData(0);
+      for (var j = 0; j < windLength; j++) {
+        windData[j] = (Math.random() * 2 - 1) * (0.55 + 0.45 * Math.sin(j / 900));
+      }
+      var wind = ctx.createBufferSource();
+      wind.buffer = windBuffer;
+      var windFilter = ctx.createBiquadFilter();
+      windFilter.type = 'lowpass';
+      windFilter.frequency.value = 190;
+      var windGain = ctx.createGain();
+      windGain.gain.setValueAtTime(0.0001, t);
+      windGain.gain.exponentialRampToValueAtTime(0.055, t + 0.25);
+      windGain.gain.setValueAtTime(0.045, t + 2.4);
+      windGain.gain.exponentialRampToValueAtTime(0.0001, t + 2.98);
+      wind.connect(windFilter);
+      windFilter.connect(windGain);
+      windGain.connect(master);
+      wind.start(t);
+
+      setTimeout(function () {
+        try { ctx.close(); } catch (e) {}
+        if (state.horrorScareCtx === ctx) state.horrorScareCtx = null;
+      }, 3200);
+    } catch (e) {}
+  }
+
+  function startHorrorBlue() {
+    state.horrorActive = false;
+    cancelAnimationFrame(state.horrorRaf);
+    clearTimeout(state.horrorScareTimer);
+    clearTimeout(state.horrorCountTimer);
+    clearTimeout(state.horrorColorTimer);
+    clearInterval(state.horrorWatchdogTimer);
+    state.horrorScareTimer = null;
+    state.horrorCountTimer = null;
+    state.horrorColorTimer = null;
+    state.horrorWatchdogTimer = null;
+    state.horrorScareActive = false;
+    state.horrorCountActive = false;
+    state.horrorColorActive = false;
+    state.horrorPhase = 'explore';
+    state.horrorPhaseDeadline = 0;
+    horrorScare.classList.remove('show');
+    horrorRed.classList.remove('show');
+    horrorRed.style.display = 'none';
+    horrorCountdown.classList.remove('show');
+    horrorColor.classList.remove('show');
+    horrorSign.classList.remove('show');
+    horrorExplore.classList.remove('scare-shake');
+    horrorScareHead.innerHTML = '';
+    state.horrorBalls.forEach(function (b) { if (b.el && b.el.parentNode) b.el.remove(); });
+    state.horrorBalls = [];
+    horrorExplore.classList.remove('show');
+    horrorExplore.setAttribute('aria-hidden', 'true');
+    blueGrid.innerHTML = '';
+    for (var i = 0; i < 112; i++) {
+      var span = document.createElement('span');
+      span.textContent = '请立刻跳出游戏';
+      blueGrid.appendChild(span);
+    }
+    horrorBlue.classList.add('show');
+    horrorBlue.setAttribute('aria-hidden', 'false');
+    state.horrorBlueStartedAt = performance.now();
+    clearTimeout(state.horrorBlueTimer);
+    state.horrorBlueTimer = setTimeout(startBuzz, 10000);
+  }
+
+  function startBuzz() {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) {
+      try {
+        var ctx = new Ctx();
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.value = 82;
+        gain.gain.value = 0.075;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+        osc.start();
+        state.horrorBuzzOsc = osc;
+        state.horrorBuzzGain = gain;
+        state.horrorBuzzCtx = ctx;
+      } catch (e) {}
+    }
+    state.horrorBuzzStartedAt = performance.now();
+    clearTimeout(state.horrorBuzzTimer);
+    state.horrorBuzzTimer = setTimeout(resumeHardAt34, 3000);
+  }
+
+  function stopBuzz() {
+    try {
+      if (state.horrorBuzzOsc) state.horrorBuzzOsc.stop();
+      if (state.horrorBuzzCtx) state.horrorBuzzCtx.close();
+    } catch (e) {}
+    state.horrorBuzzOsc = null;
+    state.horrorBuzzGain = null;
+    state.horrorBuzzCtx = null;
+  }
+
+  function resumeHardAt34() {
+    stopBuzz();
+    clearTimeout(state.horrorBuzzTimer);
+    horrorBlue.classList.remove('show');
+    horrorBlue.setAttribute('aria-hidden', 'true');
+    restoreNormalSkills();
+    state.horrorActive = false;
+    state.horrorReturning = true;
+    state.difficulty = 4;
+    state.phase = 'normal';
+    state.glitchTriggered = true;
+    state.glitchArmed = false;
+    if (typeof state.preHorrorHp === 'number') state.hp = state.preHorrorHp;
+    if (typeof state.preHorrorMaxHp === 'number') state.maxHp = state.preHorrorMaxHp;
+    if (typeof state.preHorrorXingHp === 'number') state.xingHp = state.preHorrorXingHp;
+    if (typeof state.preHorrorXingMaxHp === 'number') state.xingMaxHp = state.preHorrorXingMaxHp;
+    initStage(state.char, true, null, false);
+    state.bossHp = 34;
+    if (typeof state.preGlitchTimeLeft === 'number') state.timeLeft = state.preGlitchTimeLeft;
+    renderBoss();
+    renderTimer();
+    state.horrorReturning = false;
+  }
+
   function renderHp() {
     hpEl.innerHTML = '';
-    for (var i = 0; i < MAX_HP; i++) {
+    var maxHp = state.maxHp || playerMaxHp(state.char, state.difficulty);
+    for (var i = 0; i < maxHp; i++) {
       var s = document.createElement('span');
       s.className = 'heart' + (i < state.hp ? '' : ' lost');
       s.textContent = '❤️';
@@ -1139,6 +2535,7 @@
     var max = (state.phase === 'company' || state.phase === 'ruins') ? ULT_BOSS_HP
             : state.phase === 'second' ? SECOND_HP
             : state.phase === 'secret' ? SECRET_HP
+            : state.phase === 'secret2' ? SECRET2_HP
             : DIFFS[state.difficulty].hp;
     bossFill.style.width = Math.max(0, state.bossHp / max * 100) + '%';
     bossNum.textContent = state.bossHp + '/' + max;
@@ -1150,33 +2547,78 @@
     timerEl.classList.toggle('urgent', sec <= 10);
   }
 
-  function startBattle(char) {
+  function startBattle(char, keepBoss) {
     // 主动重开：重置终极血量、邢生死、台词、第二关进度、弹药；当前难度保留
     state.standaloneUlt = false;
     state.entryMode = 'diff';
     state.ultHp = ULT_BOSS_HP;
-    state.xingDead = false;
-    state.xingHp = XING_MAX_HP;
+    // 死亡后点“重新挑战”：邢已死亡则不复活、不回满；全新选角进入时才重置。
+    if (!keepBoss) {
+      state.xingDead = false;
+      state.xingHp = XING_MAX_HP;
+    }
     state.xingInvincibleUntil = 0;
     state.ammoByChar = { 高: 0, 许: 0 }; // 主动重开：高/许弹药全部清空
+    state.xingAmmo = XING_MAX_AMMO;
+    state.xingReloadUntil = 0;
+    state.infiniteGun = (char === '邢'); // 邢自带枪，无需拾取
+    state.secretStage = 0;
     state.introShown = false;
     state.ultDefeated = false;
     state.secondHp = SECOND_HP;
     state.paperTriggered = false;
     state.secondAttackAt = 0;
     state.stageCleared = false;
-    initStage(char, false);
+    state.glitchTriggered = false;
+    state.glitchArmed = false;
+    state.horrorActive = false;
+    state.horrorReturning = false;
+    state.hardDeathNoHome = false;
+    clearTimeout(state.glitchWarningTimer);
+    clearTimeout(state.horrorBlueTimer);
+    clearTimeout(state.horrorBuzzTimer);
+    clearTimeout(state.horrorScareTimer);
+    clearTimeout(state.horrorCountTimer);
+    clearTimeout(state.horrorColorTimer);
+    clearInterval(state.horrorWatchdogTimer);
+    state.horrorPhase = 'explore';
+    state.horrorPhaseDeadline = 0;
+    stopBuzz();
+    glitchOverlay.classList.remove('show', 'ready');
+    horrorBlue.classList.remove('show');
+    horrorRed.classList.remove('show');
+    horrorCountdown.classList.remove('show');
+    horrorColor.classList.remove('show');
+    horrorSign.classList.remove('show');
+    horrorExplore.classList.remove('show');
+    restoreNormalSkills();
+    initStage(char, false, undefined, keepBoss);
   }
 
   // 难度战斗初始化（第二关传送回、离开冯的家返回时复用）
-  // keepHp=true 保留跨区域当前生命；只有主动重开（startBattle）才回满 5 点
+  // keepHp=true 保留跨区域当前生命；只有主动重开（startBattle）才回满 3 点
   // restore={x,y} 可选：恢复离开前的玩家坐标
-  function initStage(char, keepHp, restore) {
+  function initStage(char, keepHp, restore, keepBoss) {
     state.char = char;
     state.phase = 'normal';
-    if (!keepHp) state.hp = MAX_HP;
+    // 邢在普通四模式自带枪；高、许仍需在困难模式拾取枪道具。
+    state.infiniteGun = (char === '邢');
+    state.maxHp = playerMaxHp(char, state.difficulty);
+    if (!keepHp) {
+      state.hp = state.maxHp;
+    } else {
+      state.hp = Math.min(state.hp, state.maxHp);
+    }
     var d = DIFFS[state.difficulty] || DIFFS[1];
-    state.bossHp = d.hp;
+    // 失败重开（keepBoss）：保留死亡前瞬间的实时剩余血量；通关/换难度/回首页/重载均回满
+    var keep = keepBoss === true && state.retryDiff === state.difficulty &&
+      typeof state.retryBossHp === 'number' && state.retryBossHp > 0 && state.retryBossHp < d.hp;
+    if (keep) {
+      state.bossHp = state.retryBossHp;
+    } else {
+      state.retryBossHp = null;
+      state.bossHp = d.hp;
+    }
     state.running = true;
     var startNow = performance.now();
     state.lastFrame = startNow;
@@ -1223,7 +2665,7 @@
     tipText.textContent = stageTip(d);
 
     playerEl.querySelector('.p-char').textContent = char;
-    playerEl.className = 'circle player ' + (char === '高' ? 'gao' : 'xu');
+    playerEl.className = 'circle player ' + (char === '高' ? 'gao' : (char === '邢' ? 'xing' : 'xu'));
     renderHp();
     renderBoss();
     renderTimer();
@@ -1252,7 +2694,7 @@
       placePlayer();
       // 困难模式：进入后通过枪械道具获得枪（非开局自带）；先保证场上有一把枪。
       // 从冯的家/第二关返回（restore）时不立即额外刷，交给 15 秒周期，避免返回即补枪。
-      if (!restore && d.gun && state.items.length === 0 && (state.ammoByChar[char] || 0) <= 0) {
+      if (!restore && d.gun && char !== '邢' && state.items.length === 0 && (state.ammoByChar[char] || 0) <= 0) {
         spawnPickup('ammo');
       }
     });
@@ -1336,7 +2778,7 @@
     }
 
     playerEl.querySelector('.p-char').textContent = state.char;
-    playerEl.className = 'circle player ' + (state.char === '高' ? 'gao' : 'xu');
+    playerEl.className = 'circle player ' + (state.char === '高' ? 'gao' : (state.char === '邢' ? 'xing' : 'xu'));
     placePlayerBottom();
     renderHp();
     renderBoss();
@@ -1408,7 +2850,7 @@
       if (b.boomEl) b.boomEl.remove();
     });
     state.items.forEach(function (it) { it.el.remove(); });
-    arena.querySelectorAll('.beam,.warn-line,.shard,.kbullet,.shell-warn,.shell-boom,.space-deco').forEach(function (el) { el.remove(); });
+    arena.querySelectorAll('.beam,.warn-line,.shard,.kbullet,.shell-warn,.shell-boom').forEach(function (el) { el.remove(); });
     state.bullets = [];
     state.pbullets = [];
     state.xbullets = [];
@@ -1524,6 +2966,7 @@
   function updateLaser(now) {
     for (var i = state.lasers.length - 1; i >= 0; i--) {
       var L = state.lasers[i];
+      if (!L) continue; // 命中玩家触发死亡/清场时数组可能已被清空，跳过空槽避免报错
       if (L.phase === 'warn' && now >= L.until) {
         L.warnEl.remove();
         var beam = document.createElement('div');
@@ -1557,13 +3000,23 @@
     var x2 = L.x1 + Math.cos(L.angle) * L.len;
     var y2 = L.y1 + Math.sin(L.angle) * L.len;
     if (distToSeg(c.x, c.y, L.x1, L.y1, x2, y2) < c.r + 7) {
-      if (L.target === 'xing') hurtXing(now);
+      if (L.target === 'xing') hurtXing(now, L.dmg || 2);
       else hitPlayer(now, L.dmg);
     }
   }
 
+  // 高/许在中等、困难模式中，圆球与激光统一造成 2 点伤害；其他模式保持原判定。
+  function gaoXuCircleLaserDmg() {
+    if ((state.char === '高' || state.char === '许') && state.phase === 'normal'
+      && (state.difficulty === 3 || state.difficulty === 4)) {
+      return 2;
+    }
+    return 1;
+  }
+
   // 玩家圆圈
   function playerCircle() {
+    if (state.char === '邢') return;
     var p = centerOf(playerEl);
     var f = centerOf(fengEl);
     var dx = f.x - p.x, dy = f.y - p.y;
@@ -1574,13 +3027,15 @@
     state.pbullets.push({
       el: el, x: p.x, y: p.y,
       vx: dx / len * PBULLET_SPEED,
-      vy: dy / len * PBULLET_SPEED
+      vy: dy / len * PBULLET_SPEED,
+      dmg: gaoXuCircleLaserDmg()
     });
     el.style.left = (p.x - 12) + 'px';
     el.style.top = (p.y - 12) + 'px';
   }
 
   function playerLaser() {
+    if (state.char === '邢') return;
     var p = centerOf(playerEl);
     var f = centerOf(fengEl);
     var dx = f.x - p.x, dy = f.y - p.y;
@@ -1593,19 +3048,27 @@
     beam.style.transform = 'rotate(' + Math.atan2(dy, dx) + 'rad)';
     arena.appendChild(beam);
     setTimeout(function () { beam.remove(); }, 230);
-    damageBoss();
+    damageBoss(gaoXuCircleLaserDmg());
   }
 
   function playerFire() {
-    if (!state.running) return;
+    if (!state.running || state.horrorActive) return;
     var now = performance.now();
     if (now < state.fireCooldownUntil) return;
-    // 拾取枪械后，当前角色的 3 发特殊手枪弹优先；普通地图/冯的家/第二关均可射击，打完自动恢复圆圈/激光
-    if ((state.phase === 'normal' || state.phase === 'company' || state.phase === 'second' || state.phase === 'secret') && (state.ammoByChar[state.char] || 0) > 0) {
+    // 第三关：玩家手动发射圆/激光/子弹（枪由自动循环处理），伤害 2/3/5
+    if (state.phase === 'secret3') { l3PlayerAttack(now); return; }
+    // 拾取枪械后，当前角色的特殊手枪弹优先；邢使用独立 25 发弹匣与 5 秒换弹。
+    var gunReady = state.char === '邢'
+      ? xingAmmoReady(now)
+      : (state.infiniteGun || (state.ammoByChar[state.char] || 0) > 0);
+    if ((state.phase === 'normal' || state.phase === 'company' || state.phase === 'second'
+      || state.phase === 'secret' || state.phase === 'secret2') && gunReady) {
       state.fireCooldownUntil = now + CIRCLE_CD;
       specialFire();
       return;
     }
+    // 邢没有圆球或激光技能；未持枪时也不能回退到这两种攻击。
+    if (state.char === '邢') return;
     var cd = state.attackType === 'laser' ? LASER_CD : CIRCLE_CD;
     state.fireCooldownUntil = now + cd;
     if (state.attackType === 'laser') playerLaser();
@@ -1614,8 +3077,9 @@
 
   // 手中枪每帧朝向冯（枪绕握把旋转，随角色移动）
   function updatePlayerGun() {
-    if (state.phase !== 'normal' && state.phase !== 'company' && state.phase !== 'second' && state.phase !== 'secret') return;
-    if ((state.ammoByChar[state.char] || 0) <= 0) return;
+    if (state.phase !== 'normal' && state.phase !== 'company' && state.phase !== 'second'
+      && state.phase !== 'secret' && state.phase !== 'secret2') return;
+    if (!state.infiniteGun && (state.ammoByChar[state.char] || 0) <= 0) return;
     var p = centerOf(playerEl), f = centerOf(fengEl);
     var ang = Math.atan2(f.y - p.y, f.x - p.x);
     state.playerGunAngle = ang;
@@ -1625,6 +3089,7 @@
 
   // 玩家特殊手枪实体子弹：从枪口射出，每发 2 点伤害
   function specialFire() {
+    if (state.char === '邢' && !consumeXingAmmo(performance.now())) return;
     var p = centerOf(playerEl), f = centerOf(fengEl);
     var dx = f.x - p.x, dy = f.y - p.y;
     var len = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -1642,16 +3107,34 @@
     });
     el.style.left = (mx - 10) + 'px';
     el.style.top = (my - 2.5) + 'px';
-    state.ammoByChar[state.char]--;
-    renderAmmo();
-    if ((state.ammoByChar[state.char] || 0) <= 0) clearSpecialGun();
+    if (!state.infiniteGun) {
+      state.ammoByChar[state.char]--;
+      renderAmmo();
+      if ((state.ammoByChar[state.char] || 0) <= 0) clearSpecialGun();
+    }
   }
 
   // 按当前选中角色显示持枪状态与剩余弹药
   function renderAmmo() {
     var n = state.ammoByChar[state.char] || 0;
-    var combat = state.phase === 'normal' || state.phase === 'company' || state.phase === 'second' || state.phase === 'secret';
-    if (n > 0 && combat) {
+    var combat = state.phase === 'normal' || state.phase === 'company' || state.phase === 'second'
+      || state.phase === 'secret' || state.phase === 'secret2';
+    var xingCombat = state.char === '邢' && (combat || state.phase === 'secret3');
+    if (xingCombat) {
+      ammoHud.classList.add('show');
+      playerEl.classList.add('armed');
+      if (state.xingReloadUntil > performance.now()) {
+        var remain = Math.max(1, Math.ceil((state.xingReloadUntil - performance.now()) / 1000));
+        ammoNum.textContent = '换弹' + remain + 's';
+      } else {
+        ammoNum.textContent = state.xingAmmo;
+      }
+    } else if (state.infiniteGun && combat) {
+      // 第二关：无限手枪，枪图案常驻、弹药显示 ∞
+      ammoHud.classList.add('show');
+      ammoNum.textContent = '∞';
+      playerEl.classList.add('armed');
+    } else if (n > 0 && combat) {
       ammoHud.classList.add('show');
       ammoNum.textContent = n;
       playerEl.classList.add('armed');
@@ -1699,7 +3182,8 @@
 
   function collectItem(it) {
     if (it.type === 'heart') {
-      if (state.hp < MAX_HP) {
+      var cap = state.maxHp || playerMaxHp(state.char, state.difficulty);
+      if (state.hp < cap) {
         state.hp++;
         renderHp();
         showToast('生命 +1', 1200);
@@ -1716,7 +3200,7 @@
   function updatePickups(now, dt) {
     // 四难度主流程：仅困难普通战斗每 15 秒刷枪械（枪只在困难获得）；
     // 独立终极挑战（冯的家）保留爱心刷新；其余难度/场景不刷道具
-    var inHard = state.phase === 'normal' && state.difficulty === 4;
+    var inHard = state.phase === 'normal' && state.difficulty === 4 && state.char !== '邢';
     var inUlt = state.phase === 'company';
     if (!inHard && !inUlt) return;
     state.itemTimer += dt;
@@ -1736,8 +3220,39 @@
     }
   }
 
+  // 邢的弹匣：最多 25 发；打空后自动换弹 5 秒，换弹期间不能开火。
+  function xingAmmoReady(now) {
+    if (typeof state.xingAmmo !== 'number') state.xingAmmo = XING_MAX_AMMO;
+    if (state.xingReloadUntil > now) return false;
+    if (state.xingAmmo <= 0) {
+      if (!state.xingReloadUntil) state.xingReloadUntil = now + XING_RELOAD_MS;
+      return false;
+    }
+    return true;
+  }
+
+  function consumeXingAmmo(now) {
+    if (!xingAmmoReady(now)) return false;
+    state.xingAmmo--;
+    if (state.xingAmmo <= 0) state.xingReloadUntil = now + XING_RELOAD_MS;
+    renderAmmo();
+    return true;
+  }
+
+  function updateXingReload(now) {
+    if (!state.xingReloadUntil) return;
+    if (now >= state.xingReloadUntil) {
+      state.xingAmmo = XING_MAX_AMMO;
+      state.xingReloadUntil = 0;
+      renderAmmo();
+    } else {
+      renderAmmo();
+    }
+  }
+
   // 邢射击
-  function xingFire() {
+  function xingFire(now) {
+    if (!consumeXingAmmo(now)) return false;
     var x = centerOf(xingEl);
     var f = centerOf(fengEl);
     var dx = f.x - x.x, dy = f.y - x.y;
@@ -1750,16 +3265,24 @@
       vx: dx / len * XBULLET_SPEED,
       vy: dy / len * XBULLET_SPEED,
       angle: Math.atan2(dy, dx),
-      dmg: state.phase === 'secret' ? SECRET_XING_DMG : 1
+      dmg: xingAssistDmg()
     });
     el.style.left = (x.x - 10) + 'px';
     el.style.top = (x.y - 2.5) + 'px';
+    return true;
   }
 
   function damageBoss(dmg) {
     if (state.bossHp <= 0) return;
     dmg = dmg || 1;
-    state.bossHp = Math.max(0, state.bossHp - dmg);
+    var beforeHp = state.bossHp;
+    var nextHp = Math.max(0, beforeHp - dmg);
+    // 困难故障节点必须落在 34 血：即使一次伤害跨过阈值，也先钳制到 34 并立即演出。
+    if (state.phase === 'normal' && state.difficulty === 4 && !state.glitchTriggered
+      && beforeHp > 34 && nextHp < 34) {
+      nextHp = 34;
+    }
+    state.bossHp = nextHp;
     // 终极战血量持久保存，离开冯的家再回来不重置
     if (state.phase === 'company') state.ultHp = state.bossHp;
     if (state.phase === 'second') {
@@ -1771,16 +3294,32 @@
     fengEl.classList.add('hit');
     setTimeout(function () { fengEl.classList.remove('hit'); }, 350);
 
+    if (state.phase === 'normal' && state.difficulty === 4 && !state.glitchTriggered && state.bossHp <= 34) {
+      triggerGlitch();
+      return;
+    }
+
     if (state.bossHp <= 0) {
       if (state.phase === 'company') onUltDefeated();
       else if (state.phase === 'second') onSecondCleared();
-      else if (state.phase === 'secret') endGame(true, 'secret-win');
+      else if (state.phase === 'secret') enterSecretRuins();
+      else if (state.phase === 'secret2') enterSecret3();
+      else if (state.phase === 'normal' && state.difficulty < 4) completeForcedStage();
       else endGame(true, 'stage');
     }
   }
 
   function hitPlayer(now, dmg) {
     dmg = dmg || 1;
+    // 第二关“无底线”：冯的任意技能命中即击败玩家（一击致命，不使用无限数值）
+    if (state.phase === 'secret2') {
+      state.hp = 0;
+      renderHp();
+      playerEl.classList.add('hit');
+      setTimeout(function () { playerEl.classList.remove('hit'); }, 350);
+      endGame(false, 'dead');
+      return;
+    }
     state.hp = Math.max(0, state.hp - dmg);
     renderHp();
     state.invincibleUntil = now + INVINCIBLE;
@@ -1806,28 +3345,30 @@
     }
   }
 
-  // 邢受击：扣 1 点血，短暂无敌避免激光/多弹连续扣血；5 次才倒下
-  function hurtXing(now) {
+  // 邢受击：按攻击类型扣血——圆球1、激光2、子弹3、刀4；短暂无敌避免同帧多段重复扣血
+  function hurtXing(now, dmg) {
     if (!state.xingAlive) return;
     if (now < state.xingInvincibleUntil) return;
-    state.xingHp--;
+    var d = dmg || 1;
+    state.xingHp = Math.max(0, state.xingHp - d);
     state.xingInvincibleUntil = now + XING_HURT_INV;
     renderXingHp();
     xingEl.classList.add('hit');
     setTimeout(function () { xingEl.classList.remove('hit'); }, 300);
+    // 邢的剩余血量仅存于本次会话内存：失败重开/继续游戏按残血继续，不写本地存档；
+    // 只有退出对话重新进入（页面重载）才恢复初始 3 血。
     if (state.xingHp <= 0) killXing();
   }
 
   function killXing() {
     if (!state.xingAlive) return;
     state.xingAlive = false;
-    state.xingDead = true;   // 会话内永久死亡
+    state.xingDead = true;   // 仅本次游戏会话内死亡：失败重开/继续游戏都不复活
     xingEl.classList.add('dead');
     if (xingHpEl) xingHpEl.style.display = 'none';
-    if (state.phase === 'secret') {
-      // 秘密基地：持久化死亡状态，之后再次进入也不复活，除非主动重置存档
-      try { localStorage.setItem(SECRET_XING_KEY, '1'); } catch (e) {}
-      showToast('邢被击倒了，本次秘密基地中不会再出现！', 2200);
+    if (state.phase === 'secret' || state.phase === 'secret2' || state.phase === 'secret3') {
+      // 不写本地存档：退出对话并重新点进游戏（页面重载）后，邢恢复初始 3 血
+      showToast('邢被击倒了，本次游戏内不会再出现；退出后重新进入可恢复！', 2600);
     } else {
       showToast('邢被冯击中倒下了！', 1800);
     }
@@ -1932,9 +3473,6 @@
     var p = centerOf(playerEl);
     if (Math.hypot(p.x - pc.x, p.y - pc.y) < 50) {
       state.paperTriggered = true;
-      bossSay.textContent = '欢迎你们来到第二关';
-      bossSay.classList.add('show');
-      setTimeout(function () { bossSay.classList.remove('show'); }, 1600);
       setTimeout(enterSecond, 1100);
     }
   }
@@ -1971,7 +3509,7 @@
     bossName.textContent = '第二关冯（吸取能量）';
     tipText.textContent = '第二关：冯会用枪、激光、圆圈，甚至三种一起发射！';
     playerEl.querySelector('.p-char').textContent = state.char;
-    playerEl.className = 'circle player ' + (state.char === '高' ? 'gao' : 'xu');
+    playerEl.className = 'circle player ' + (state.char === '高' ? 'gao' : (state.char === '邢' ? 'xing' : 'xu'));
     placePlayerBottom();
     renderHp();
     renderBoss();
@@ -2049,14 +3587,15 @@
     var ang = Math.atan2(t.y - f.y, t.x - f.x) + (offset || 0);
     var el = document.createElement('div');
     el.className = 'kbullet';
+    el.innerHTML = '<i class="k-grip"></i><i class="k-guard"></i><i class="k-blade"></i>';
     arena.appendChild(el);
     state.knives.push({
       el: el, x: f.x, y: f.y,
       vx: Math.cos(ang) * KNIFE_SPEED, vy: Math.sin(ang) * KNIFE_SPEED,
       angle: ang, dmg: dmg || 4
     });
-    el.style.left = (f.x - 12) + 'px';
-    el.style.top = (f.y - 4) + 'px';
+    el.style.left = (f.x - 18) + 'px';
+    el.style.top = (f.y - 9) + 'px';
     state.spawnCount.knife++;
   }
 
@@ -2175,7 +3714,7 @@
         state.secretPity[ty] = 0;
       } else {
         state.secretPity[ty] = (state.secretPity[ty] || 0) + 1;
-        if (state.secretPity[ty] >= 3) { set.push(ty); state.secretPity[ty] = 0; }
+        if (state.secretPity[ty] >= 2) { set.push(ty); state.secretPity[ty] = 0; }
       }
     }
     // 去重（保底可能与随机结果重复）
@@ -2214,18 +3753,23 @@
   function fireSecretAttack(kind, offset) {
     var now = performance.now();
     var tg = secretTarget();
+    // 第二关所有攻击命中统一 3 伤；秘密基地沿用各自伤害
+    var dCircle = state.phase === 'secret2' ? SECRET2_DMG : 1;
+    var dLaser = state.phase === 'secret2' ? SECRET2_DMG : SECRET_LASER_DMG;
+    var dBullet = state.phase === 'secret2' ? SECRET2_DMG : SECRET_BULLET_DMG;
+    var dKnife = state.phase === 'secret2' ? SECRET2_DMG : SECRET_KNIFE_DMG;
     if (kind === 'circle') {
       // 圆球一次 5 个
-      for (var i = 0; i < 5; i++) fengFire(tg, fanOffset(5, i, 0.16), 1);
+      for (var i = 0; i < 5; i++) fengFire(tg, fanOffset(5, i, 0.16), dCircle);
     } else if (kind === 'laser') {
-      // 激光一道（3 道由调度展开），每道 2 伤
-      startEnemyLaser(now, tg, SECRET_LASER_DMG, offset);
+      // 激光一道（3 道由调度展开）
+      startEnemyLaser(now, tg, dLaser, offset);
     } else if (kind === 'bullet') {
-      // 子弹一次 2 发，每发 3 伤
-      for (var b = 0; b < 2; b++) secondGun(tg, fanOffset(2, b, 0.16), SECRET_BULLET_DMG);
+      // 子弹一次 2 发
+      for (var b = 0; b < 2; b++) secondGun(tg, fanOffset(2, b, 0.16), dBullet);
     } else if (kind === 'knife') {
-      // 刀一次 1 把，4 伤
-      knifeFire(0, SECRET_KNIFE_DMG, tg);
+      // 刀一次 1 把
+      knifeFire(0, dKnife, tg);
     }
   }
 
@@ -2301,7 +3845,7 @@
         var pd = Math.hypot(p.x - state.fengX, p.y - state.fengY);
         if (pd < p.r + r + MELEE_HIT_EXTRA && now >= state.invincibleUntil) {
           m.hit = true;
-          hitPlayer(now);
+          hitPlayer(now, 4);
           if (!state.running) return;
         }
       }
@@ -2342,8 +3886,13 @@
 
   function loop(now) {
     if (!state.running) return;
+    var _bw = document.querySelector('.boss-wrap');
+    if (_bw) _bw.style.display = state.phase === 'secret3' ? 'none' : '';
+    var _mb = document.getElementById('mode-bullet');
+    if (_mb) _mb.style.display = state.phase === 'secret3' ? '' : 'none';
     var dt = Math.min((now - state.lastFrame) / 1000, 0.05);
     state.lastFrame = now;
+    updateXingReload(now);
 
     if (now < state.fireCooldownUntil) fireBtn.classList.add('cooling');
     else fireBtn.classList.remove('cooling');
@@ -2373,8 +3922,7 @@
     } else if (state.phase === 'company') {
       // 邢自动射击
       if (state.xingAlive && now >= state.xingFireAt) {
-        xingFire();
-        state.xingFireAt = now + XING_FIRE_INTERVAL;
+        if (xingFire(now)) state.xingFireAt = now + XING_FIRE_INTERVAL;
       }
       // 冯随机攻击玩家或邢（目标无效时 fengFire/激光内部会跳过）
       if (now >= state.nextUltAttack) {
@@ -2388,6 +3936,8 @@
       checkExitDoor();
     } else if (state.phase === 'ruins') {
       checkPaper();
+    } else if (state.phase === 'secretRuins') {
+      checkSecretPaper();
     } else if (state.phase === 'second') {
       // 20 血后冯进入持刀追击突刺（仅冯的近战状态，不影响玩家圆圈/激光）
       updateMelee(now, dt);
@@ -2399,11 +3949,10 @@
         state.secondAttackAt = now + gap;
       }
       updateLaser(now);
-    } else if (state.phase === 'secret') {
+    } else if (state.phase === 'secret' || state.phase === 'secret2') {
       // 邢存活时自动持枪射击（每发 2 伤）
       if (state.xingAlive && now >= state.xingFireAt) {
-        xingFire();
-        state.xingFireAt = now + XING_FIRE_INTERVAL;
+        if (xingFire(now)) state.xingFireAt = now + XING_FIRE_INTERVAL;
       }
       // 每轮随机组合：圆球5/激光3/子弹2/刀1，可单发或多种齐发
       if (now >= state.secretNextAt) {
@@ -2418,6 +3967,11 @@
         }
       }
       updateLaser(now);
+    } else if (state.phase === 'secret3') {
+      // 第三关：独立多敌人/同伴/邢子系统，跳过旧的单 Boss 碰撞
+      updateSecret3(now, dt);
+      state.raf = requestAnimationFrame(loop);
+      return;
     }
 
     // 持枪朝向每帧跟随冯（仅在有剩余弹药且处于可战斗阶段时生效）
@@ -2453,7 +4007,7 @@
       } else if (hitX) {
         b.el.remove();
         state.bullets.splice(i, 1);
-        hurtXing(now);
+        hurtXing(now, b.dmg || 1);
       }
     }
 
@@ -2473,7 +4027,7 @@
       if (Math.hypot(pb.x - f.x, pb.y - f.y) < f.r + 12) {
         pb.el.remove();
         state.pbullets.splice(j, 1);
-        damageBoss();
+        damageBoss(pb.dmg || 1);
         if (!state.running) return;
       }
     }
@@ -2524,7 +4078,7 @@
       } else if (gbHitX) {
         gb.el.remove();
         state.gunBullets.splice(g, 1);
-        hurtXing(now);
+        hurtXing(now, gb.dmg || 3);
       }
     }
 
@@ -2544,7 +4098,7 @@
       if (Math.hypot(sb.x - f.x, sb.y - f.y) < f.r + 10) {
         sb.el.remove();
         state.sbullets.splice(s, 1);
-        damageBoss(SPECIAL_DMG);
+        damageBoss(xingBulletDmg());
         if (!state.running) return;
       }
     }
@@ -2554,16 +4108,16 @@
       var kn = state.knives[k2];
       kn.x += kn.vx * dt;
       kn.y += kn.vy * dt;
-      kn.el.style.left = (kn.x - 12) + 'px';
-      kn.el.style.top = (kn.y - 4) + 'px';
+      kn.el.style.left = (kn.x - 18) + 'px';
+      kn.el.style.top = (kn.y - 9) + 'px';
       kn.el.style.transform = 'rotate(' + kn.angle + 'rad)';
       if (kn.x < -40 || kn.x > arW + 40 || kn.y < -40 || kn.y > arH + 40) {
         kn.el.remove();
         state.knives.splice(k2, 1);
         continue;
       }
-      var knHitP = Math.hypot(kn.x - p.x, kn.y - p.y) < p.r + 12 && now >= state.invincibleUntil;
-      var knHitX = xc && Math.hypot(kn.x - xc.x, kn.y - xc.y) < xc.r + 12;
+      var knHitP = Math.hypot(kn.x - p.x, kn.y - p.y) < p.r + 16 && now >= state.invincibleUntil;
+      var knHitX = xc && Math.hypot(kn.x - xc.x, kn.y - xc.y) < xc.r + 16;
       if (knHitP) {
         kn.el.remove();
         state.knives.splice(k2, 1);
@@ -2572,7 +4126,7 @@
       } else if (knHitX) {
         kn.el.remove();
         state.knives.splice(k2, 1);
-        hurtXing(now);
+        hurtXing(now, kn.dmg || 4);
       }
     }
 
@@ -2585,6 +4139,21 @@
 
   function endGame(win, reason) {
     state.running = false;
+    // 第一关冯残血只在当前游戏会话内存中保留：失败点“再来一局”直接沿用死亡前的实时血量
+    // （46、37 等任意值，不写死、不回满），不写本地存档；退出对话重载后恢复满血。
+    // 第二关仍按既有本地存档保留残血。冯被击败时走对应通关函数并清除旧存档。
+    if (!win && typeof state.bossHp === 'number' && state.bossHp > 0) {
+      try {
+        if (state.phase === 'secret2') {
+          localStorage.setItem(SECRET2_BOSS_KEY, String(Math.round(state.bossHp)));
+        }
+      } catch (e) {}
+      // 普通四模式：仅玩家死亡（非超时）记录死亡前实时残血，供游戏内“重新挑战”沿用；不写本地存档
+      if (state.phase === 'normal' && reason === 'dead') {
+        state.retryBossHp = Math.round(state.bossHp);
+        state.retryDiff = state.difficulty;
+      }
+    }
     cancelAnimationFrame(state.raf);
     clearInterval(state.timerId);
     clearEntities();
@@ -2597,10 +4166,30 @@
     var title = document.getElementById('result-title');
     var desc = document.getElementById('result-desc');
     var nextBtn = document.getElementById('btn-next');
+    var againBtn = document.getElementById('btn-again');
+    var homeBtn = homeBtnEl;
 
     circle.className = 'circle result-circle ' + (win ? 'win' : 'lose');
     circle.textContent = state.char;
     nextBtn.style.display = 'none';
+    state.lastEndReason = reason || '';
+    state.hardDeathNoHome = false;
+    // 非困难死亡结算：若上一次困难死亡把首页按钮移出 DOM，先恢复到结算页。
+    if (homeBtn) {
+      if (!homeBtn.isConnected) {
+        document.getElementById('screen-result').appendChild(homeBtn);
+      }
+      homeBtn.classList.remove('hard-death-hidden');
+      homeBtn.disabled = false;
+      homeBtn.tabIndex = 0;
+      homeBtn.setAttribute('aria-hidden', 'false');
+      homeBtn.style.display = '';
+      homeBtn.style.visibility = '';
+      homeBtn.style.pointerEvents = '';
+    }
+    // 每次结算先恢复默认描述与按钮文案，避免上一次普通失败的“重新挑战”/隐藏台词残留
+    desc.style.display = '';
+    againBtn.textContent = '再来一局';
 
     if (win && reason === 'ultimate-win') {
       title.textContent = '终极 Boss 被打败！';
@@ -2609,20 +4198,45 @@
       title.textContent = '第二关通过！';
       desc.textContent = state.char + ' 击败了第二关的冯，独立挑战完成！';
     } else if (win && reason === 'secret-win') {
-      title.textContent = '秘密基地通关！';
-      desc.textContent = state.char + ' 击败了秘密基地的冯，成功离开！可再来一局或返回首页。';
+      title.textContent = '隐藏关卡通关！';
+      desc.textContent = state.char + ' 击败了隐藏关卡的冯，成功离开！可再来一局或返回首页。';
+    } else if (win && reason === 'secret2-win') {
+      title.textContent = '第二关通关！';
+      desc.textContent = state.char + ' 击败了第二关的冯（500 血），无限手枪立功！可再来一局或返回首页。';
+    } else if (win && reason === 'secret3-win') {
+      title.textContent = '第三关通关！';
+      desc.textContent = state.char + ' 与同伴、邢一起击败了冯、语、数与合体的班，隐藏关卡全部通关！可再来一局或返回首页。';
     } else if (win && reason === 'stage') {
       var d = DIFFS[state.difficulty];
       title.textContent = d.name + '模式通过！';
-      if (state.difficulty < 4) {
-        desc.textContent = state.char + ' 击败了冯！血量与弹药保留，接下来为下一难度选择战斗时长。';
-        nextBtn.style.display = '';
-      } else {
-        desc.textContent = state.char + ' 击败了困难模式的冯，四个难度全部通关！';
-      }
+      desc.textContent = state.char + ' 击败了困难模式的冯，四个难度全部通关！';
     } else if (reason === 'timeout') {
       title.textContent = '时间到！';
       desc.textContent = '倒计时结束，冯还没有被击败。调整节奏，再挑战一次吧！';
+    } else if (state.phase === 'normal' && reason === 'dead') {
+      // 普通四模式玩家死亡：按难度显示指定台词（无句号），按钮改为“重新挑战”
+      var taunt = {
+        1: '这都能死？',
+        2: '普通过不了？',
+        3: '中等才60滴血，跟普通一样呀，这你还过不去？',
+        4: '正常'
+      };
+      title.textContent = taunt[state.difficulty] || '血量耗尽';
+      desc.textContent = '';
+      desc.style.display = 'none';
+      againBtn.textContent = '重新挑战';
+      if (state.difficulty === 4) {
+        // 困难血量耗尽：直接从结算 DOM 移除首页按钮，不占布局、不可聚焦、不可点击；
+        // 事件层仍保留兜底拦截，避免异常路径重新插入后触发回首页。
+        state.hardDeathNoHome = true;
+        if (homeBtn) {
+          homeBtn.classList.add('hard-death-hidden');
+          homeBtn.disabled = true;
+          homeBtn.tabIndex = -1;
+          homeBtn.setAttribute('aria-hidden', 'true');
+          homeBtn.remove();
+        }
+      }
     } else {
       title.textContent = '血量耗尽';
       desc.textContent = state.char + ' 倒下了，再来一局吧！';
@@ -2630,7 +4244,7 @@
 
     // 隐藏彩蛋：仅「困难 + 120 秒 + 击败冯」时，结果圆出现微弱呼吸光，可长按进入终极挑战；
     // 其余情况不显示、不可触发，普通流程也无法误入终极内容。
-    var eggUnlocked = (win && reason === 'stage' && state.difficulty === 4 && state.durationSec === 120);
+    var eggUnlocked = false;
     circle.classList.toggle('egg', eggUnlocked);
     var eggHintEl = document.getElementById('eggHint');
     if (eggHintEl) eggHintEl.style.display = eggUnlocked ? '' : 'none';
@@ -2662,6 +4276,8 @@
   arena.addEventListener('pointercancel', stopDrag);
 
   function updateModeUI() {
+    // 邢只有枪/子弹攻击，不显示圆圈、激光切换。
+    if (modeSwitch) modeSwitch.style.display = state.char === '邢' ? 'none' : '';
     modeBtns.forEach(function (btn) {
       btn.classList.toggle('active', btn.getAttribute('data-mode') === state.attackType);
     });
@@ -2674,6 +4290,37 @@
   });
 
   fireBtn.addEventListener('click', playerFire);
+
+  horrorExplore.addEventListener('pointerdown', function (e) {
+    if (!state.horrorActive) return;
+    state.horrorDragging = true;
+    horrorExplore.setPointerCapture(e.pointerId);
+    horrorMoveTarget(e.clientX, e.clientY);
+  });
+  horrorExplore.addEventListener('pointermove', function (e) {
+    if (!state.horrorActive || !state.horrorDragging) return;
+    horrorMoveTarget(e.clientX, e.clientY);
+  });
+  horrorExplore.addEventListener('pointerup', function () { state.horrorDragging = false; });
+  horrorExplore.addEventListener('pointercancel', function () { state.horrorDragging = false; });
+  window.addEventListener('keydown', function (e) {
+    if (!state.horrorActive) return;
+    state.horrorKeys[e.key] = true;
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].indexOf(e.key) >= 0) e.preventDefault();
+  });
+  window.addEventListener('keyup', function (e) {
+    state.horrorKeys[e.key] = false;
+  });
+
+  glitchContinue.addEventListener('click', function () {
+    if (!glitchOverlay.classList.contains('ready')) return;
+    startHorror();
+  });
+  glitchRetry.addEventListener('click', function (e) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  });
+
   btnExit.addEventListener('click', function (e) {
     e.stopPropagation();
     if (state.phase === 'secret') exitSecret();
@@ -2684,7 +4331,48 @@
     state.pendingAfterDuration = pending;
     var d = DIFFS[state.difficulty];
     document.getElementById('durationTitle').textContent = '为「' + d.name + '」模式选择战斗时长';
+    document.getElementById('btn-duration-back').style.display = state.difficulty === 1 ? '' : 'none';
     show('duration');
+  }
+
+  function showAllCharChoices() {
+    charCircles.forEach(function (el) { el.style.display = ''; });
+  }
+
+  // 普通四模式：难度确定后，先选高/许/邢，再选时长。
+  function openNormalSelect() {
+    state.entryMode = 'normal';
+    state.pendingAfterDuration = 'char';
+    state.secretCompanionPending = false;
+    state.phase = 'normal';
+    selectTitle.textContent = '选择你的角色';
+    timeHint.textContent = '选择高、许、邢；选完后选择战斗时长';
+    document.getElementById('btn-change-time').textContent = '返回首页';
+    showAllCharChoices();
+    show('select');
+  }
+
+  // 隐藏关：先选高/许/邢；选邢后再选许或高作为同伴。
+  function openSecretSelect() {
+    state.entryMode = 'secret';
+    state.secretCompanion = null;
+    state.secretCompanionPending = false;
+    selectTitle.textContent = '选择隐藏关角色';
+    timeHint.textContent = '隐藏关卡：选择高、许、邢';
+    document.getElementById('btn-change-time').textContent = '返回首页';
+    showAllCharChoices();
+    show('select');
+  }
+
+  function openSecretCompanionSelect() {
+    state.secretCompanionPending = true;
+    selectTitle.textContent = '选择邢的同伴';
+    timeHint.textContent = '已选择邢：再选择许或高作为同伴';
+    document.getElementById('btn-change-time').textContent = '返回选角色';
+    charCircles.forEach(function (el) {
+      el.style.display = el.getAttribute('data-char') === '邢' ? 'none' : '';
+    });
+    show('select');
   }
 
   // 四难度之外的独立终极/第二关入口：全新初始化，不与难度推进耦合
@@ -2692,7 +4380,8 @@
     state.standaloneUlt = true;
     state.entryMode = 'ult';
     state.char = char;
-    state.hp = MAX_HP;
+    state.maxHp = playerMaxHp(char, 4);
+    state.hp = state.maxHp;
     state.ultHp = ULT_BOSS_HP;
     state.xingDead = false;
     state.xingHp = XING_MAX_HP;
@@ -2733,15 +4422,28 @@
     }
   }
 
-  function startSecret(char) {
+  function startSecret(char, keepBossHp) {
     state.standaloneSecret = true;
     state.standaloneUlt = false;
     state.entryMode = 'secret';
     state.phase = 'secret';
+    state.secretStage = 1;
+    state.infiniteGun = (char === '邢');
     state.char = char;
-    state.hp = MAX_HP;
-    state.secretHp = SECRET_HP;
-    state.bossHp = SECRET_HP;
+    state.maxHp = playerMaxHp(char, 4);
+    state.hp = state.maxHp;
+    // 冯残血：仅失败“再来一局”(keepBossHp=true) 沿用死亡前那一刻的实时血量（任意数值，不写死46）；
+    // 其余全新进入（退出对话重载、返回首页再进等）恢复满血，不读取任何本地残血，并清理旧版残留键。
+    var keepSecretBoss = keepBossHp === true && typeof state.bossHp === 'number' && state.bossHp > 0;
+    var secretBossNow;
+    if (keepSecretBoss) {
+      secretBossNow = state.bossHp;
+    } else {
+      secretBossNow = SECRET_HP;
+      try { localStorage.removeItem(SECRET_BOSS_KEY); } catch (e) {}
+    }
+    state.secretHp = secretBossNow;
+    state.bossHp = secretBossNow;
     state.ammoByChar = { 高: 0, 许: 0 };
     state.difficulty = 1;
     state.snapshot = null;
@@ -2769,33 +4471,46 @@
     // 秘密基地战斗中禁止中途退出：隐藏返回/暂停类按钮，仅结算后可离开
     btnExit.style.display = 'none';
     banner.style.display = '';
-    banner.textContent = '冯的秘密基地';
+    banner.textContent = '隐藏关卡（彩蛋）';
     timerEl.style.display = 'none';
-    bossName.textContent = '秘密基地冯（' + SECRET_HP + '血）';
+    bossName.textContent = '隐藏关卡冯（' + SECRET_HP + '血）';
     tipText.textContent = '冯每轮随机选择攻击：圆球5个、激光3道、子弹2发、飞刀1把，也可能多种一起发射！';
 
-    // 邢：10 点生命、每发 2 伤；若本地存档记录其已死亡，则本次及以后都不再出现
-    var xingDeadPersisted = false;
-    try { xingDeadPersisted = localStorage.getItem(SECRET_XING_KEY) === '1'; } catch (e) {}
+    // 邢：3 点生命。生死与残血只保存在本次游戏会话内存中：
+    // 失败重开/继续游戏不复活、不回满；退出对话重新点进游戏（页面重载）后恢复初始 3 血。
+    // 这里不读取任何邢的本地存档。首次进入隐藏关卡时把主线可能残留的血量纠正为 3 血；
+    // 之后（失败重开、返回主页再进）沿用内存中的 state.xingDead / state.xingHp。
     state.xingMaxHp = SECRET_XING_HP;
-    state.xingDead = xingDeadPersisted;
-    state.xingAlive = !xingDeadPersisted;
-    state.xingHp = xingDeadPersisted ? 0 : SECRET_XING_HP;
     state.xingInvincibleUntil = 0;
-    if (xingDeadPersisted) {
+    if (!state.secretXingInited) {
+      state.secretXingInited = true;
+      state.xingDead = false;
+      state.xingAlive = true;
+      state.xingHp = SECRET_XING_HP;
+    }
+    if (state.xingDead) {
+      state.xingAlive = false;
       xingEl.classList.add('dead');
       xingEl.style.display = 'none';
       if (xingHpEl) xingHpEl.style.display = 'none';
     } else {
+      if (!(typeof state.xingHp === 'number' && state.xingHp > 0)) state.xingHp = SECRET_XING_HP;
+      state.xingAlive = true;
       xingEl.classList.remove('dead');
       xingEl.style.display = '';
       if (xingHpEl) xingHpEl.style.display = '';
       renderXingHp();
       state.xingFireAt = performance.now() + 1100;
     }
+    // 玩家本人选择邢时，不再额外出现一个邢同伴；不改动邢的死亡/残血记录。
+    if (char === '邢') {
+      state.xingAlive = false;
+      xingEl.style.display = 'none';
+      if (xingHpEl) xingHpEl.style.display = 'none';
+    }
 
     playerEl.querySelector('.p-char').textContent = char;
-    playerEl.className = 'circle player ' + (char === '高' ? 'gao' : 'xu');
+    playerEl.className = 'circle player ' + (char === '高' ? 'gao' : (char === '邢' ? 'xing' : 'xu'));
     renderHp();
     renderBoss();
     renderAmmo();
@@ -2814,10 +4529,23 @@
     cancelAnimationFrame(state.raf);
     state.raf = requestAnimationFrame(loop);
 
-    // 先显示标题（banner），再显示指定台词（末尾中文句号完整保留，不截断/省略）
-    bossSay.textContent = '既然被你们发现了，那我就要把你们给留在这里。';
-    bossSay.classList.add('show');
-    setTimeout(function () { bossSay.classList.remove('show'); }, 3200);
+    // 第一关开场台词（仅本次游戏会话内存计数，页面重载后归零）：
+    // 第1次进入：彩蛋句；死亡后“再来一局”等第2次进入：怎么又来了；第3次及以后：不说话。
+    bossSay.classList.remove('show');
+    bossSay.textContent = '';
+    if (typeof state.secret1EntryCount !== 'number') state.secret1EntryCount = 0;
+    state.secret1EntryCount += 1;
+    var entryN = state.secret1EntryCount;
+    if (entryN === 1) {
+      bossSay.textContent = '你发现了彩蛋，但是你必须要打败我';
+      bossSay.classList.add('show');
+      setTimeout(function () { bossSay.classList.remove('show'); }, 3200);
+    } else if (entryN === 2) {
+      bossSay.textContent = '怎么又来了';
+      bossSay.classList.add('show');
+      setTimeout(function () { bossSay.classList.remove('show'); }, 2600);
+    }
+    // entryN >= 3：不显示任何开场台词
     state.secretNextAt = performance.now() + 1400;
   }
 
@@ -2831,23 +4559,849 @@
     btnExit.style.display = 'none';
     btnExit.textContent = '← 返回地图';
     state.standaloneSecret = false;
+    state.secretStage = 0;
+    state.infiniteGun = false;
+    state.entryMode = 'diff';
+    state.secretCompanionPending = false;
     show('start');
   }
 
+  // 秘密基地冯被击败：化为废墟，旁边出现纸条（不弹结算，等待靠近触发第二关）
+  function enterSecretRuins() {
+    // 冯已被击败：清除第一关残血存档，下次从封面全新进入时冯恢复 120 血
+    try { localStorage.removeItem(SECRET_BOSS_KEY); } catch (e) {}
+    state.phase = 'secretRuins';
+    state.secretStage = 1;
+    state.running = true;
+    state.paperTriggered = false;
+    clearEntities(); // 清掉冯死亡瞬间仍在飞的攻击，废墟阶段安全看纸条
+    renderAmmo(); // 废墟阶段先收起枪；进入第二关后改为无限手枪
+    fengEl.classList.add('shatter');
+    spawnShards();
+    setTimeout(function () {
+      fengEl.style.display = 'none';
+      rubbleEl.style.display = '';
+      paperEl.style.display = '';
+    }, 480);
+    showToast('冯碎成了一片废墟……', 1800);
+  }
+
+  // 玩家靠近纸条：显示指定文字，随后进入第二关
+  function checkSecretPaper() {
+    if (state.phase !== 'secretRuins' || !state.running || state.paperTriggered) return;
+    var pc = centerOf(paperEl);
+    var p = centerOf(playerEl);
+    if (Math.hypot(p.x - pc.x, p.y - pc.y) < 54) {
+      state.paperTriggered = true;
+      setTimeout(function () { startSecret2(false); }, 1500);
+    }
+  }
+
+  // 秘密基地通关后的第二关：200 血；冯攻击沿用固定数量且统一 3 伤；玩家无限手枪每发 2 伤
+  function startSecret2(resetAll) {
+    state.phase = 'secret2';
+    state.secretStage = 2;
+    state.infiniteGun = true;
+    // 第二关冯：初始 500。失败点“再来一局”保留上一局残血（如打到 496 就从 496 继续），不回满；
+    // 从第一关废墟首次进入第二关时为全新 500，并清除可能残留的第二关残血存档。
+    var boss2Now;
+    if (resetAll === true) {
+      if (typeof state.bossHp === 'number' && state.bossHp > 0) {
+        boss2Now = state.bossHp;
+      } else {
+        var persisted2 = null;
+        try {
+          var raw2 = localStorage.getItem(SECRET2_BOSS_KEY);
+          if (raw2) persisted2 = parseInt(raw2, 10);
+        } catch (e) {}
+        boss2Now = (typeof persisted2 === 'number' && persisted2 > 0 && persisted2 <= SECRET2_HP)
+          ? persisted2 : SECRET2_HP;
+      }
+    } else {
+      try { localStorage.removeItem(SECRET2_BOSS_KEY); } catch (e) {}
+      boss2Now = SECRET2_HP;
+    }
+    state.bossHp = boss2Now;
+    state.secretHp = boss2Now;
+    state.running = true;
+    state.lastFrame = performance.now();
+    state.invincibleUntil = 0;
+    state.fireCooldownUntil = 0;
+    state.secretSchedule = [];
+    state.secretNextAt = 0;
+    state.secretPity = {};
+    state.spawnCount = { circle: 0, laser: 0, bullet: 0, knife: 0 };
+    if (resetAll) {
+      // 失败后主动重开：玩家回满；邢保持死亡或当前残血，不回满、不复活（仅本次会话内存，重载才恢复 3）
+      state.maxHp = playerMaxHp(state.char, 4);
+      state.hp = state.maxHp;
+    }
+    clearEntities();
+    arena.classList.add('secret'); // 延续宇宙星点装饰
+    arena.classList.add('secret2-red'); // 第二关红色背景
+    arena.classList.remove('company', 'second', 'hard');
+    fengEl.style.display = '';
+    fengEl.classList.remove('shatter');
+    rubbleEl.style.display = 'none';
+    paperEl.style.display = 'none';
+
+    // 邢：延续秘密基地的存活/死亡与剩余血量；死亡则不复活
+    if (state.xingDead) {
+      state.xingAlive = false;
+      xingEl.style.display = 'none';
+      if (xingHpEl) xingHpEl.style.display = 'none';
+    } else {
+      state.xingAlive = true;
+      xingEl.classList.remove('dead');
+      xingEl.style.display = '';
+      if (xingHpEl) xingHpEl.style.display = '';
+      renderXingHp();
+      state.xingFireAt = performance.now() + 1100;
+    }
+    if (state.char === '邢') {
+      state.xingAlive = false;
+      xingEl.style.display = 'none';
+      if (xingHpEl) xingHpEl.style.display = 'none';
+    }
+
+    banner.style.display = '';
+    banner.textContent = '隐藏关卡（彩蛋）· 第二关';
+    btnExit.style.display = 'none';
+    timerEl.style.display = 'none';
+    bossName.textContent = '第二关冯（' + SECRET2_HP + '血）';
+    tipText.textContent = '冯的圆球5个、激光3道、子弹2发、刀1把，任意攻击命中就会被击败（无底线伤害）；你持有无限手枪，每发2伤！';
+
+    playerEl.querySelector('.p-char').textContent = state.char;
+    playerEl.className = 'circle player ' + (state.char === '高' ? 'gao' : (state.char === '邢' ? 'xing' : 'xu'));
+    renderHp();
+    renderBoss();
+    renderAmmo();
+    show('battle');
+    requestAnimationFrame(function () {
+      placePlayerBottom();
+      if (state.xingAlive) {
+        var aw = arena.clientWidth, ah = arena.clientHeight;
+        state.xingX = 78;
+        state.xingY = ah - 130;
+        xingEl.style.left = state.xingX + 'px';
+        xingEl.style.top = state.xingY + 'px';
+      }
+    });
+    cancelAnimationFrame(state.raf);
+    state.raf = requestAnimationFrame(loop);
+    state.secretNextAt = performance.now() + 1400;
+    showToast('第二关开始：无限手枪！', 1800);
+  }
+
+  // ================= 第三关：冯 + 语 + 数（独立隐藏场景，不混入主线） =================
+  var L3_FENG_HP = 1000, L3_YU_HP = 50, L3_SHU_HP = 50;
+  var L3_UNIT_HP = 10;
+  var L3_FENG_DMG = { circle: 1, laser: 2, bullet: 3, knife: 4 };
+  var L3_YU_DMG = 999, L3_YU_LETHAL = true; // 语的扫帚“无敌伤害”：命中即击败
+  var L3_SHU_DMG = 3;
+  var L3_P_DMG = { circle: 1, laser: 1, bullet: 1 }; // 主角/同伴：除枪外均为 1 伤
+  var L3_GUN_DMG = 2, L3_XING_DMG = 3; // 第三关：高/许枪2伤；协助邢子弹3伤
+  var L3_DODGE_PROB = 0.55, L3_DODGE_CD = 750, L3_DODGE_TIME = 280, L3_DODGE_SPEED = 250;
+
+  function enterSecret3() {
+    // 第二关冯已被击败：清除第二关残血存档，下次全新进入第二关时恢复 500 血
+    try { localStorage.removeItem(SECRET2_BOSS_KEY); } catch (e) {}
+    state.running = false;
+    cancelAnimationFrame(state.raf);
+    clearEntities();
+    showToast('第二关通过！语和数登场了……', 1800);
+    setTimeout(function () { startSecret3(false); }, 1500);
+  }
+
+  function l3ClearDom() {
+    if (!state.l3) return;
+    state.l3.enemies.forEach(function (e) { if (e.el) e.el.remove(); });
+    if (state.l3.comp && state.l3.comp.el) state.l3.comp.el.remove();
+    state.l3.eprojs.forEach(function (p) { p.el.remove(); });
+    state.l3.pprojs.forEach(function (p) { p.el.remove(); });
+    state.l3.beams.forEach(function (b) { if (b.warnEl) b.warnEl.remove(); if (b.el) b.el.remove(); });
+    state.l3 = null;
+  }
+
+  function l3MakeEnemy(kind, name, icon, hp, x, y) {
+    var el = document.createElement('div');
+    el.className = 'l3-enemy ' + kind;
+    el.innerHTML = '<span class="l3-name">' + name + '</span>'
+      + '<div class="l3-hpbar"><div class="l3-hpfill"></div></div>'
+      + '<span class="l3-icon">' + icon + '</span>';
+    el.style.left = (x - 30) + 'px';
+    el.style.top = (y - 30) + 'px';
+    arena.appendChild(el);
+    return {
+      kind: kind, name: name, hp: hp, maxHp: hp, x: x, y: y, r: 30, el: el,
+      fill: el.querySelector('.l3-hpfill'), alive: true,
+      fireAt: performance.now() + 1200 + Math.random() * 800,
+      dodgeUntil: 0, dodgeCd: 0, dx: 0, dy: 0
+    };
+  }
+
+  function l3MakeComp(char) {
+    var el = document.createElement('div');
+    el.className = 'circle player l3-comp l3-gun-new armed ' + (char === '高' ? 'gao' : 'xu');
+    el.innerHTML = '<span class="p-char">' + char + '</span>'
+      + '<div class="gun pgun"><span class="g-sight"></span><span class="g-slide"></span>'
+      + '<span class="g-muzzle"></span><span class="g-frame"></span><span class="g-guard"></span>'
+      + '<span class="g-trigger"></span><span class="g-grip"></span></div>'
+      + '<div class="comp-hp"></div>';
+    arena.appendChild(el);
+    var dots = el.querySelector('.comp-hp');
+    for (var i = 0; i < L3_COMP_HP; i++) dots.appendChild(document.createElement('i'));
+    return {
+      char: char, el: el, x: 0, y: 0, r: 27, hp: L3_COMP_HP, maxHp: L3_COMP_HP,
+      alive: true, inv: 0, fireAt: performance.now() + 900, gunAt: performance.now() + 500,
+      dodgeUntil: 0, dodgeCd: 0, dx: 0, dy: 0
+    };
+  }
+
+  function startSecret3(resetAll) {
+    l3ClearDom();
+    state.phase = 'secret3';
+    state.secretStage = 3;
+    state.infiniteGun = true;
+    state.maxHp = state.char === '邢' ? L3_XING_HP : L3_COMP_HP;
+    state.hp = state.maxHp;
+    state.running = true;
+    state.lastFrame = performance.now();
+    state.invincibleUntil = 0;
+    state.fireCooldownUntil = 0;
+    state.secretSchedule = [];
+    state.secretNextAt = 0;
+    state.secretPity = {};
+    state.spawnCount = { circle: 0, laser: 0, bullet: 0, knife: 0 };
+
+    clearEntities();
+    arena.classList.add('secret');
+    arena.classList.remove('secret2-red', 'company', 'second', 'hard');
+    fengEl.style.display = 'none';
+    fengEl.classList.remove('shatter', 'melee');
+    rubbleEl.style.display = 'none';
+    paperEl.style.display = 'none';
+    var bossWrap3 = document.querySelector('.boss-wrap');
+    if (bossWrap3) bossWrap3.style.display = 'none';
+    document.getElementById('mode-bullet').style.display = '';
+
+    // 玩家
+    playerEl.style.display = '';
+    playerEl.classList.remove('dead');
+    playerEl.querySelector('.p-char').textContent = state.char;
+    playerEl.className = 'circle player l3-gun-new ' + (state.char === '高' ? 'gao' : (state.char === '邢' ? 'xing' : 'xu')) + ' armed';
+    placePlayerBottom();
+    renderHp();
+    renderAmmo();
+
+    // 同伴（另一角色）：高/许互配；玩家选邢时，使用选邢后再选的许或高。
+    var compChar;
+    if (state.char === '邢') {
+      if (state.secretCompanion !== '许' && state.secretCompanion !== '高') state.secretCompanion = '高';
+      compChar = state.secretCompanion;
+    } else {
+      compChar = state.char === '高' ? '许' : '高';
+    }
+    var comp = l3MakeComp(compChar);
+    var compW = arena.clientWidth, compH = arena.clientHeight;
+    comp.x = Math.max(comp.r, Math.min(compW - comp.r, state.playerX - 78));
+    comp.y = Math.max(comp.r, Math.min(compH - comp.r, state.playerY));
+    comp.el.style.display = '';
+    comp.el.style.opacity = '1';
+    comp.el.style.visibility = 'visible';
+    comp.el.style.left = (comp.x - comp.r) + 'px';
+    comp.el.style.top = (comp.y - comp.r) + 'px';
+
+    // 隐藏第三关的协助邢固定 3 血；若本次会话已死亡，则按既有规则不复活。
+    if (state.xingDead) {
+      state.xingAlive = false;
+      xingEl.style.display = 'none';
+      if (xingHpEl) xingHpEl.style.display = 'none';
+    } else {
+      state.xingAlive = true;
+      state.xingMaxHp = L3_XING_HP;
+      state.xingHp = L3_XING_HP;
+      xingEl.classList.remove('dead');
+      xingEl.style.display = '';
+      if (xingHpEl) xingHpEl.style.display = '';
+      renderXingHp();
+      state.xingX = Math.max(27, Math.min(arena.clientWidth - 27, state.playerX + 86));
+      state.xingY = state.playerY;
+      xingEl.style.left = (state.xingX - 27) + 'px';
+      xingEl.style.top = (state.xingY - 27) + 'px';
+      state.xingFireAt = performance.now() + 1100;
+    }
+    if (state.char === '邢') {
+      state.xingAlive = false;
+      xingEl.style.display = 'none';
+      if (xingHpEl) xingHpEl.style.display = 'none';
+    }
+
+    var aw = arena.clientWidth, ah = arena.clientHeight;
+    var l3 = {
+      enemies: [
+        l3MakeEnemy('feng', '冯', '冯', L3_FENG_HP, aw / 2, 96),
+        l3MakeEnemy('yu', '语', '🧹', L3_YU_HP, aw * 0.24, 150),
+        l3MakeEnemy('shu', '数', '📏', L3_SHU_HP, aw * 0.76, 150)
+      ],
+      comp: comp,
+      eprojs: [], pprojs: [], beams: [],
+      playerGunAt: performance.now() + 500,
+      over: false
+    };
+    state.l3 = l3;
+
+    banner.style.display = '';
+    banner.textContent = '隐藏关卡（彩蛋）· 第三关';
+    btnExit.style.display = 'none';
+    timerEl.style.display = 'none';
+    bossName.textContent = '冯 / 语 / 数 联手';
+    tipText.textContent = '冯1000血，语/数各50血；语扫帚一击致命、数尺子3伤；冯圆球1伤、激光2伤、子弹3伤、刀4伤。邢3血，高/许3血；枪2伤、圆/激光/子弹均1伤，全员会闪避！';
+    show('battle');
+    cancelAnimationFrame(state.raf);
+    state.raf = requestAnimationFrame(loop);
+    showToast('第三关：击败冯、语、数！', 1800);
+  }
+
+  function l3UnitPos(id) {
+    if (id === 'player') return { x: state.playerX, y: state.playerY, r: 29, inv: state.invincibleUntil, alive: state.hp > 0 };
+    if (id === 'comp') {
+      var c = state.l3.comp;
+      return { x: c.x, y: c.y, r: c.r, inv: c.inv, alive: c.alive };
+    }
+    return { x: state.xingX, y: state.xingY, r: 27, inv: state.xingInvincibleUntil, alive: state.xingAlive };
+  }
+
+  function l3AliveIds() {
+    var ids = [];
+    if (state.hp > 0) ids.push('player');
+    if (state.l3.comp.alive) ids.push('comp');
+    if (state.xingAlive) ids.push('xing');
+    return ids;
+  }
+
+  function l3NearestEnemy(x, y) {
+    var best = null, bd = Infinity;
+    state.l3.enemies.forEach(function (e) {
+      if (!e.alive) return;
+      var d = Math.hypot(e.x - x, e.y - y);
+      if (d < bd) { bd = d; best = e; }
+    });
+    return best;
+  }
+
+  // 通用闪避：来袭弹接近且朝自己飞来时，按概率侧向位移（有冷却、概率非100%，仍可被命中）
+  function l3Dodge(mover, px, py, projs, now) {
+    if (now < mover.dodgeCd) return;
+    for (var i = 0; i < projs.length; i++) {
+      var p = projs[i];
+      var dx = px - p.x, dy = py - p.y;
+      var d = Math.hypot(dx, dy);
+      if (d > 150 || d < 1) continue;
+      var sp = Math.hypot(p.vx, p.vy) || 1;
+      // 子弹速度方向与“子弹→自己”同向，说明正在逼近
+      if ((p.vx * dx + p.vy * dy) / sp > 0.35) {
+        if (Math.random() < L3_DODGE_PROB) {
+          var ang = Math.atan2(dy, dx);
+          var side = Math.random() < 0.5 ? 1 : -1;
+          mover.dx = Math.cos(ang + side * Math.PI / 2);
+          mover.dy = Math.sin(ang + side * Math.PI / 2);
+          mover.dodgeUntil = now + L3_DODGE_TIME;
+          mover.dodgeCd = now + L3_DODGE_CD;
+        }
+        break;
+      }
+    }
+  }
+
+  function l3MoveToward(mover, tx, ty, speed, dt, now, keepDist) {
+    var dx = tx - mover.x, dy = ty - mover.y;
+    var d = Math.hypot(dx, dy) || 1;
+    var vx = 0, vy = 0;
+    if (mover.dodgeUntil > now) {
+      vx = mover.dx * L3_DODGE_SPEED; vy = mover.dy * L3_DODGE_SPEED;
+    } else if (d > keepDist) {
+      vx = dx / d * speed; vy = dy / d * speed;
+    } else if (d < keepDist - 40) {
+      vx = -dx / d * speed * 0.6; vy = -dy / d * speed * 0.6;
+    } else {
+      // 保持距离时小幅横移，避免站桩
+      vx = -dy / d * speed * 0.4; vy = dx / d * speed * 0.4;
+    }
+    mover.x += vx * dt; mover.y += vy * dt;
+    var w = arena.clientWidth, h = arena.clientHeight, r = mover.r || 28;
+    mover.x = Math.max(r, Math.min(w - r, mover.x));
+    mover.y = Math.max(r + 10, Math.min(h - r, mover.y));
+  }
+
+  function l3Proj(x, y, ang, speed, cls, dmg, kind, from) {
+    var el = document.createElement('div');
+    el.className = cls;
+    arena.appendChild(el);
+    var p = { el: el, x: x, y: y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, r: 11, dmg: dmg, kind: kind, from: from };
+    el.style.left = (x - 8) + 'px'; el.style.top = (y - 8) + 'px';
+    if (kind === 'knife' || kind === 'broom' || kind === 'ruler') el.style.transform = 'rotate(' + ang + 'rad)';
+    return p;
+  }
+
+  function l3Beam(x1, y1, ang, len, dmg, side, now) {
+    var warn = document.createElement('div');
+    warn.className = 'l3-warn';
+    warn.style.left = x1 + 'px'; warn.style.top = (y1 - 1.5) + 'px';
+    warn.style.width = len + 'px'; warn.style.transform = 'rotate(' + ang + 'rad)';
+    arena.appendChild(warn);
+    state.l3.beams.push({ x1: x1, y1: y1, ang: ang, len: len, dmg: dmg, side: side,
+      phase: 'warn', until: now + LASER_WARN, warnEl: warn, el: null, hit: {} });
+  }
+
+  // 冯一轮随机组合：可单发，也可多种甚至全部；固定数量 圆5/激光3/子弹2/刀1
+  function l3FengVolley(now) {
+    var e = state.l3.enemies[0];
+    if (!e.alive) return;
+    var ids = l3AliveIds();
+    if (!ids.length) return;
+    var kinds = ['circle', 'laser', 'bullet', 'knife'];
+    var chosen;
+    if (Math.random() < 0.5) {
+      chosen = [kinds[Math.floor(Math.random() * 4)]];
+    } else {
+      var n = 2 + Math.floor(Math.random() * 3); // 2~4 种
+      var pool = kinds.slice();
+      chosen = [];
+      while (chosen.length < n && pool.length) {
+        chosen.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      }
+    }
+    chosen.forEach(function (kind) {
+      var targetId = ids[Math.floor(Math.random() * ids.length)];
+      var t = l3UnitPos(targetId);
+      var base = Math.atan2(t.y - e.y, t.x - e.x);
+      if (kind === 'circle') {
+        for (var i = 0; i < 5; i++) {
+          var a = base + fanOffset(5, i, 0.16);
+          state.l3.eprojs.push(l3Proj(e.x, e.y, a, BULLET_SPEED, 'l3-fengbullet', L3_FENG_DMG.circle, 'circle', 'feng'));
+        }
+      } else if (kind === 'laser') {
+        for (var l = 0; l < 3; l++) {
+          l3Beam(e.x, e.y, base + (l - 1) * 0.18, rayLength(e.x, e.y, base), L3_FENG_DMG.laser, 'enemy', now);
+        }
+      } else if (kind === 'bullet') {
+        for (var b = 0; b < 2; b++) {
+          var ab = base + fanOffset(2, b, 0.16);
+          state.l3.eprojs.push(l3Proj(e.x, e.y, ab, 420, 'l3-fengbullet', L3_FENG_DMG.bullet, 'bullet', 'feng'));
+        }
+      } else if (kind === 'knife') {
+        var k = l3Proj(e.x, e.y, base, KNIFE_SPEED, 'l3-knife', L3_FENG_DMG.knife, 'knife', 'feng');
+        k.el.innerHTML = '<span class="k-blade"></span><span class="k-guard"></span><span class="k-grip"></span>';
+        state.l3.eprojs.push(k);
+      }
+    });
+  }
+
+  function l3YuAttack(now) {
+    var e = state.l3.enemies[1];
+    if (!e.alive) return;
+    var ids = l3AliveIds(); if (!ids.length) return;
+    var t = l3UnitPos(ids[Math.floor(Math.random() * ids.length)]);
+    var ang = Math.atan2(t.y - e.y, t.x - e.x);
+    var p = l3Proj(e.x, e.y, ang, 300, 'l3-broom', L3_YU_DMG, 'broom', 'yu');
+    p.el.textContent = '🧹';
+    p.lethal = true; // 语的扫帚：命中即击败
+    state.l3.eprojs.push(p);
+  }
+
+  function l3ShuAttack(now) {
+    var e = state.l3.enemies[2];
+    if (!e.alive) return;
+    var ids = l3AliveIds(); if (!ids.length) return;
+    var t = l3UnitPos(ids[Math.floor(Math.random() * ids.length)]);
+    var ang = Math.atan2(t.y - e.y, t.x - e.x);
+    var p = l3Proj(e.x, e.y, ang, 340, 'l3-ruler', L3_SHU_DMG, 'ruler', 'shu');
+    p.el.textContent = '📏';
+    state.l3.eprojs.push(p);
+  }
+
+  // 玩家手动：圆2/激光3/子弹5；邢只使用自动枪，不发射圆/激光。
+  function l3PlayerAttack(now) {
+    if (state.char === '邢') return;
+    if (now < state.fireCooldownUntil) return;
+    state.fireCooldownUntil = now + (state.attackType === 'laser' ? LASER_CD : CIRCLE_CD);
+    var tgt = l3NearestEnemy(state.playerX, state.playerY);
+    if (!tgt) return;
+    var ang = Math.atan2(tgt.y - state.playerY, tgt.x - state.playerX);
+    if (state.attackType === 'laser') {
+      l3Beam(state.playerX, state.playerY, ang, rayLength(state.playerX, state.playerY, ang), L3_P_DMG.laser, 'player', now);
+    } else if (state.attackType === 'bullet') {
+      state.l3.pprojs.push(l3Proj(state.playerX, state.playerY, ang, 480, 'l3-bullet', L3_P_DMG.bullet, 'bullet', 'player'));
+    } else {
+      state.l3.pprojs.push(l3Proj(state.playerX, state.playerY, ang, PBULLET_SPEED, 'l3-bullet', L3_P_DMG.circle, 'circle', 'player'));
+    }
+  }
+
+  // 同伴自动：随机单发/组合 圆3、激光2、子弹2；伤害 2/3/5
+  function l3CompAttack(now) {
+    var c = state.l3.comp;
+    if (!c.alive) return;
+    var tgt = l3NearestEnemy(c.x, c.y);
+    if (!tgt) return;
+    var ang = Math.atan2(tgt.y - c.y, tgt.x - c.x);
+    var kinds = ['circle', 'laser', 'bullet'];
+    var chosen = Math.random() < 0.5 ? [kinds[Math.floor(Math.random() * 3)]]
+      : [kinds[Math.floor(Math.random() * 3)], kinds[Math.floor(Math.random() * 3)]];
+    chosen.forEach(function (k) {
+      if (k === 'circle') {
+        for (var i = 0; i < 3; i++) {
+          state.l3.pprojs.push(l3Proj(c.x, c.y, ang + fanOffset(3, i, 0.18), PBULLET_SPEED, 'l3-bullet', L3_P_DMG.circle, 'circle', 'comp'));
+        }
+      } else if (k === 'laser') {
+        for (var l = 0; l < 2; l++) l3Beam(c.x, c.y, ang + (l - 0.5) * 0.16, rayLength(c.x, c.y, ang), L3_P_DMG.laser, 'player', now);
+      } else {
+        for (var b = 0; b < 2; b++) state.l3.pprojs.push(l3Proj(c.x, c.y, ang + fanOffset(2, b, 0.18), 480, 'l3-bullet', L3_P_DMG.bullet, 'bullet', 'comp'));
+      }
+    });
+  }
+
+  function l3GunFire(x, y, dmg, from) {
+    var tgt = l3NearestEnemy(x, y);
+    if (!tgt) return;
+    var ang = Math.atan2(tgt.y - y, tgt.x - x);
+    state.l3.pprojs.push(l3Proj(x, y, ang, 560, 'l3-bullet gun-new', dmg, 'gun', from));
+  }
+
+  function l3HurtEnemy(e, dmg) {
+    if (!e.alive) return;
+    // 班不可被击败：它按固定 3 轮攻击后自行消失结算
+    if (e.kind === 'ban') return;
+    e.hp = Math.max(0, e.hp - dmg);
+    e.fill.style.width = (e.hp / e.maxHp * 100) + '%';
+    e.el.classList.add('hit');
+    setTimeout(function () { e.el.classList.remove('hit'); }, 150);
+    if (e.hp <= 0) {
+      e.alive = false;
+      e.el.style.transition = 'transform .3s, opacity .3s';
+      e.el.style.transform = 'scale(.2) rotate(40deg)';
+      e.el.style.opacity = '0';
+      setTimeout(function () { if (e.el.parentNode) e.el.remove(); }, 320);
+      // 冯被击败后，语、数合体为「班」（语数是否存活都触发）
+      if (e.kind === 'feng') l3MergeBan();
+    }
+  }
+
+  // 冯死后：语 + 数合体成「班」，班打满 3 轮后说“尽力了”并消失
+  function l3MergeBan() {
+    var l3 = state.l3;
+    if (!l3 || l3.ban) return;
+    l3.enemies.forEach(function (e) {
+      if (e.kind === 'yu' || e.kind === 'shu') {
+        e.alive = false;
+        if (e.el) e.el.remove();
+      }
+    });
+    var aw = arena.clientWidth, ah = arena.clientHeight;
+    var ban = l3MakeEnemy('ban', '班', '班', 99999, aw / 2, 150);
+    ban.el.style.background = 'radial-gradient(circle at 35% 30%, #ff9ad5, #6a2bb0)';
+    l3.enemies.push(ban);
+    l3.ban = ban;
+    l3.banRounds = 0;
+    l3.banNextAt = performance.now() + 1300;
+    l3.banDone = false;
+    showToast('语和数合体成了「班」！', 1800);
+  }
+
+  // 班的一轮：圆球5、激光3、子弹2、刀1、尺子1、扫帚1（扫帚一击致命）
+  function l3BanVolley(now) {
+    var b = state.l3.ban;
+    if (!b || !b.alive) return;
+    var ids = l3AliveIds();
+    if (!ids.length) return;
+    function aim() {
+      var id = ids[Math.floor(Math.random() * ids.length)];
+      var u = l3UnitPos(id);
+      return Math.atan2(u.y - b.y, u.x - b.x);
+    }
+    for (var i = 0; i < 5; i++) {
+      var a = aim() + fanOffset(5, i, 0.16);
+      state.l3.eprojs.push(l3Proj(b.x, b.y, a, BULLET_SPEED, 'l3-fengbullet', L3_FENG_DMG.circle, 'circle', 'ban'));
+    }
+    for (var l = 0; l < 3; l++) {
+      var la = aim() + (l - 1) * 0.18;
+      l3Beam(b.x, b.y, la, rayLength(b.x, b.y, la), L3_FENG_DMG.laser, 'enemy', now);
+    }
+    for (var bu = 0; bu < 2; bu++) {
+      var ba = aim() + fanOffset(2, bu, 0.16);
+      state.l3.eprojs.push(l3Proj(b.x, b.y, ba, 420, 'l3-fengbullet', L3_FENG_DMG.bullet, 'bullet', 'ban'));
+    }
+    var ka = aim();
+    var knife = l3Proj(b.x, b.y, ka, KNIFE_SPEED, 'l3-knife', L3_FENG_DMG.knife, 'knife', 'ban');
+    knife.el.innerHTML = '<span class="k-blade"></span><span class="k-guard"></span><span class="k-grip"></span>';
+    state.l3.eprojs.push(knife);
+    var ra = aim();
+    var ruler = l3Proj(b.x, b.y, ra, 340, 'l3-ruler', L3_SHU_DMG, 'ruler', 'ban');
+    ruler.el.textContent = '📏';
+    state.l3.eprojs.push(ruler);
+    var sa = aim();
+    var broom = l3Proj(b.x, b.y, sa, 300, 'l3-broom', L3_YU_DMG, 'broom', 'ban');
+    broom.el.textContent = '🧹';
+    broom.lethal = true;
+    state.l3.eprojs.push(broom);
+  }
+
+  function l3HurtComp(dmg, now) {
+    var c = state.l3.comp;
+    if (!c.alive || now < c.inv) return;
+    c.hp = Math.max(0, c.hp - dmg);
+    c.inv = now + INVINCIBLE;
+    var dots = c.el.querySelectorAll('.comp-hp i');
+    for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('off', i >= c.hp);
+    c.el.classList.add('hit');
+    setTimeout(function () { c.el.classList.remove('hit'); }, 200);
+    if (c.hp <= 0) {
+      c.alive = false;
+      c.el.style.transition = 'opacity .3s';
+      c.el.style.opacity = '0';
+      setTimeout(function () { if (c.el.parentNode) c.el.remove(); }, 320);
+      showToast('同伴倒下了，继续战斗！', 1400);
+    }
+  }
+
+  function l3HurtXing(dmg, now) {
+    if (!state.xingAlive || now < state.xingInvincibleUntil) return;
+    state.xingHp = Math.max(0, state.xingHp - dmg);
+    state.xingInvincibleUntil = now + XING_HURT_INV;
+    renderXingHp();
+    xingEl.classList.add('hit');
+    setTimeout(function () { xingEl.classList.remove('hit'); }, 200);
+    if (state.xingHp <= 0) killXing();
+  }
+
+  function l3HurtUnit(id, dmg, now) {
+    if (id === 'player') { hitPlayer(now, dmg); return; }
+    if (id === 'comp') { l3HurtComp(dmg, now); return; }
+    l3HurtXing(dmg, now);
+  }
+
+  // 一击致命（语扫帚）：绕过无敌帧，直接击败对应单位
+  function l3Lethal(id) {
+    if (id === 'player') {
+      state.hp = 0; renderHp();
+      playerEl.classList.add('hit');
+      endGame(false, 'dead');
+    } else if (id === 'comp') {
+      var c = state.l3.comp;
+      c.hp = 0; c.alive = false;
+      c.el.style.transition = 'opacity .3s'; c.el.style.opacity = '0';
+      setTimeout(function () { if (c.el.parentNode) c.el.remove(); }, 320);
+    } else {
+      // 邢在第三关被一击致命：仅本次会话内死亡，不写本地存档；退出对话重新进入才恢复 3 血
+      killXing();
+    }
+  }
+
+  function updateSecret3(now, dt) {
+    if (!state.running || !state.l3) return;
+    var l3 = state.l3;
+    var arW = arena.clientWidth, arH = arena.clientHeight;
+    var p = { x: state.playerX, y: state.playerY };
+
+    // 敌人：追踪玩家 + 闪避我方子弹
+    l3.enemies.forEach(function (e) {
+      if (!e.alive) return;
+      l3Dodge(e, e.x, e.y, l3.pprojs, now);
+      l3MoveToward(e, p.x, p.y, e.kind === 'feng' ? 52 : 64, dt, now, 210);
+      e.el.style.left = (e.x - e.r) + 'px';
+      e.el.style.top = (e.y - e.r) + 'px';
+      if (e.kind === 'feng' && now >= e.fireAt) {
+        l3FengVolley(now);
+        e.fireAt = now + SECRET_CYCLE;
+      } else if (e.kind === 'yu' && now >= e.fireAt) {
+        l3YuAttack(now); e.fireAt = now + 2200 + Math.random() * 500;
+      } else if (e.kind === 'shu' && now >= e.fireAt) {
+        l3ShuAttack(now); e.fireAt = now + 2600 + Math.random() * 500;
+      } else if (e.kind === 'ban' && state.l3.ban && !state.l3.banDone && now >= state.l3.banNextAt) {
+        l3BanVolley(now);
+        state.l3.banRounds++;
+        if (state.l3.banRounds >= 3) {
+          state.l3.banDone = true;
+          bossSay.textContent = '尽力了';
+          bossSay.classList.add('show');
+          setTimeout(function () { bossSay.classList.remove('show'); }, 1600);
+          setTimeout(function () {
+            if (state.running) {
+              state.running = false;
+              cancelAnimationFrame(state.raf);
+              endGame(true, 'secret3-win');
+            }
+          }, 1900);
+        } else {
+          state.l3.banNextAt = now + 2300;
+        }
+      }
+    });
+
+    // 同伴：站位在玩家左侧，闪避敌方弹，自动圆/激光/子弹 + 枪
+    var c = l3.comp;
+    if (c.alive) {
+      l3Dodge(c, c.x, c.y, l3.eprojs, now);
+      l3MoveToward(c, p.x - 78, p.y, 130, dt, now, 0);
+      c.el.style.left = (c.x - c.r) + 'px';
+      c.el.style.top = (c.y - c.r) + 'px';
+      var cgun = c.el.querySelector('.pgun');
+      var ct = l3NearestEnemy(c.x, c.y);
+      if (cgun && ct) cgun.style.transform = 'rotate(' + Math.atan2(ct.y - c.y, ct.x - c.x) + 'rad)';
+      if (now >= c.fireAt) { l3CompAttack(now); c.fireAt = now + 1150 + Math.random() * 500; }
+      if (now >= c.gunAt) { l3GunFire(c.x, c.y, L3_GUN_DMG, 'comp'); c.gunAt = now + 900; }
+    }
+
+    // 邢：站位玩家右侧，闪避，自动枪（每发 3 伤）
+    if (state.xingAlive) {
+      var xm = { x: state.xingX, y: state.xingY, r: 27, dodgeUntil: 0, dodgeCd: 0, dx: 0, dy: 0 };
+      // 用持久化闪避字段
+      if (state.xingDodgeUntil === undefined) { state.xingDodgeUntil = 0; state.xingDodgeCd = 0; state.xingDx = 0; state.xingDy = 0; }
+      xm.dodgeUntil = state.xingDodgeUntil; xm.dodgeCd = state.xingDodgeCd; xm.dx = state.xingDx; xm.dy = state.xingDy;
+      l3Dodge(xm, state.xingX, state.xingY, l3.eprojs, now);
+      state.xingDodgeUntil = xm.dodgeUntil; state.xingDodgeCd = xm.dodgeCd; state.xingDx = xm.dx; state.xingDy = xm.dy;
+      l3MoveToward(xm, p.x + 86, p.y, 130, dt, now, 0);
+      state.xingX = xm.x; state.xingY = xm.y;
+      xingEl.style.left = (state.xingX - 27) + 'px';
+      xingEl.style.top = (state.xingY - 27) + 'px';
+      var xgun = xingEl.querySelector('.gun');
+      var xt = l3NearestEnemy(state.xingX, state.xingY);
+      if (xgun && xt) xgun.style.transform = 'rotate(' + Math.atan2(xt.y - state.xingY, xt.x - state.xingX) + 'rad)';
+      if (now >= state.xingFireAt) {
+        if (consumeXingAmmo(now)) {
+          l3GunFire(state.xingX, state.xingY, L3_XING_DMG, 'xing');
+          state.xingFireAt = now + XING_FIRE_INTERVAL;
+        }
+      }
+    }
+
+    // 玩家自动枪：邢使用 25 发弹匣与 5 秒换弹；高/许仍为无限枪。
+    if (now >= l3.playerGunAt) {
+      var playerGunFired = state.char === '邢' ? consumeXingAmmo(now) : true;
+      if (playerGunFired) {
+        l3GunFire(state.playerX, state.playerY, state.char === '邢' ? 3 : L3_GUN_DMG, 'player');
+        l3.playerGunAt = now + 480;
+      } else {
+        l3.playerGunAt = now + 100;
+      }
+    }
+    var pgun = playerEl.querySelector('.pgun');
+    var pt = l3NearestEnemy(state.playerX, state.playerY);
+    if (pgun && pt) pgun.style.transform = 'rotate(' + Math.atan2(pt.y - state.playerY, pt.x - state.playerX) + 'rad)';
+
+    // 敌方投射物移动 + 命中我方
+    for (var i = l3.eprojs.length - 1; i >= 0; i--) {
+      var pr = l3.eprojs[i];
+      pr.x += pr.vx * dt; pr.y += pr.vy * dt;
+      pr.el.style.left = (pr.x - 9) + 'px'; pr.el.style.top = (pr.y - 9) + 'px';
+      if (pr.kind === 'knife' || pr.kind === 'broom' || pr.kind === 'ruler') pr.el.style.transform = 'rotate(' + Math.atan2(pr.vy, pr.vx) + 'rad)';
+      if (pr.x < -50 || pr.x > arW + 50 || pr.y < -50 || pr.y > arH + 50) { pr.el.remove(); l3.eprojs.splice(i, 1); continue; }
+      var hit = false;
+      var ids = l3AliveIds();
+      for (var a = 0; a < ids.length; a++) {
+        var u = l3UnitPos(ids[a]);
+        if (Math.hypot(pr.x - u.x, pr.y - u.y) < u.r + pr.r) {
+          if (pr.lethal) l3Lethal(ids[a]); else l3HurtUnit(ids[a], pr.dmg, now);
+          hit = true; break;
+        }
+      }
+      if (hit) { pr.el.remove(); l3.eprojs.splice(i, 1); if (!state.running) return; }
+    }
+
+    // 我方投射物移动 + 命中敌人
+    for (var j = l3.pprojs.length - 1; j >= 0; j--) {
+      var pp = l3.pprojs[j];
+      pp.x += pp.vx * dt; pp.y += pp.vy * dt;
+      pp.el.style.left = (pp.x - 8) + 'px'; pp.el.style.top = (pp.y - 8) + 'px';
+      if (pp.kind === 'gun' || pp.kind === 'bullet') pp.el.style.transform = 'rotate(' + Math.atan2(pp.vy, pp.vx) + 'rad)';
+      if (pp.x < -50 || pp.x > arW + 50 || pp.y < -50 || pp.y > arH + 50) { pp.el.remove(); l3.pprojs.splice(j, 1); continue; }
+      for (var e2 = 0; e2 < l3.enemies.length; e2++) {
+        var en = l3.enemies[e2];
+        if (!en.alive) continue;
+        if (Math.hypot(pp.x - en.x, pp.y - en.y) < en.r + pp.r) {
+          l3HurtEnemy(en, pp.dmg);
+          pp.el.remove(); l3.pprojs.splice(j, 1);
+          break;
+        }
+      }
+      if (!state.running) return;
+    }
+
+    // 激光：预警→光束，光束期间对目标造成一次伤害（靠无敌帧防多段）
+    for (var b = l3.beams.length - 1; b >= 0; b--) {
+      var bm = l3.beams[b];
+      if (bm.phase === 'warn' && now >= bm.until) {
+        if (bm.warnEl) bm.warnEl.remove();
+        var beam = document.createElement('div');
+        beam.className = 'l3-beam';
+        beam.style.left = bm.x1 + 'px'; beam.style.top = (bm.y1 - 3) + 'px';
+        beam.style.width = bm.len + 'px'; beam.style.transform = 'rotate(' + bm.ang + 'rad)';
+        arena.appendChild(beam);
+        bm.el = beam; bm.phase = 'beam'; bm.until = now + LASER_BEAM;
+      } else if (bm.phase === 'beam') {
+        var ex = bm.x1 + Math.cos(bm.ang) * bm.len, ey = bm.y1 + Math.sin(bm.ang) * bm.len;
+        if (bm.side === 'enemy') {
+          l3AliveIds().forEach(function (id) {
+            if (bm.hit[id]) return;
+            var u = l3UnitPos(id);
+            if (distToSeg(u.x, u.y, bm.x1, bm.y1, ex, ey) < u.r + 8) {
+              bm.hit[id] = true; l3HurtUnit(id, bm.dmg, now);
+            }
+          });
+        } else {
+          l3.enemies.forEach(function (en) {
+            if (!en.alive || bm.hit[en.kind]) return;
+            if (distToSeg(en.x, en.y, bm.x1, bm.y1, ex, ey) < en.r + 8) {
+              bm.hit[en.kind] = true; l3HurtEnemy(en, bm.dmg);
+            }
+          });
+        }
+        if (!state.running) return;
+        if (now >= bm.until) { if (bm.el) bm.el.remove(); l3.beams.splice(b, 1); }
+      }
+    }
+  }
+
   document.getElementById('btn-start').addEventListener('click', function () {
-    state.entryMode = 'diff';
+    state.entryMode = 'normal';
     state.standaloneUlt = false;
-    show('time');
+    state.standaloneSecret = false;
+    state.secretCompanionPending = false;
+    state.difficulty = 1;
+    state.glitchTriggered = false;
+    state.glitchArmed = false;
+    state.horrorActive = false;
+    state.horrorReturning = false;
+    state.hardDeathNoHome = false;
+    clearTimeout(state.glitchWarningTimer);
+    clearTimeout(state.horrorBlueTimer);
+    clearTimeout(state.horrorBuzzTimer);
+    clearTimeout(state.horrorScareTimer);
+    clearTimeout(state.horrorCountTimer);
+    clearTimeout(state.horrorColorTimer);
+    clearInterval(state.horrorWatchdogTimer);
+    state.horrorPhase = 'explore';
+    state.horrorPhaseDeadline = 0;
+    stopBuzz();
+    glitchOverlay.classList.remove('show', 'ready');
+    horrorBlue.classList.remove('show');
+    horrorRed.classList.remove('show');
+    horrorCountdown.classList.remove('show');
+    horrorColor.classList.remove('show');
+    horrorSign.classList.remove('show');
+    horrorExplore.classList.remove('show');
+    restoreNormalSkills();
+    openNormalSelect();
   });
 
-  // 选择难度（简单/普通/中等/困难）→ 选时长 → 选角色
+  // 选择难度（简单/普通/中等/困难）→ 选角色 → 选时长
   // 注意：时长按钮也带 diff-btn 样式类，必须用 [data-diff] 限定，否则会被误判为难度并重置为简单
   document.querySelectorAll('.diff-btn[data-diff]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       state.difficulty = parseInt(btn.getAttribute('data-diff'), 10) || 1;
       document.querySelectorAll('.diff-btn[data-diff]').forEach(function (b) { b.classList.remove('active'); });
       btn.classList.add('active');
-      openDuration('char');
+      openNormalSelect();
     });
   });
 
@@ -2856,45 +5410,73 @@
     btn.addEventListener('click', function () {
       state.durationSec = parseInt(btn.getAttribute('data-sec'), 10) || 30;
       if (state.pendingAfterDuration === 'battle') {
-        // 击败上一难度后选好时长，直接以当前角色/血量/弹药进入下一难度
+        // 选好角色和时长后进入；击败上一难度后保留当前血量与弹药
         initStage(state.char, true);
       } else {
-        timeHint.textContent = DIFFS[state.difficulty].name + '模式：选择高或许';
-        show('select');
+        openNormalSelect();
       }
     });
   });
 
-  document.getElementById('btn-duration-back').addEventListener('click', function () { show('time'); });
+  document.getElementById('btn-duration-back').addEventListener('click', function () {
+    openNormalSelect();
+  });
 
   document.getElementById('btn-change-time').addEventListener('click', function () {
-    if (state.entryMode === 'ult') show('start');
-    else show('time');
+    if (state.entryMode === 'secret') {
+      if (state.secretCompanionPending) {
+        openSecretSelect();
+      } else {
+        state.entryMode = 'diff';
+        show('start');
+      }
+    } else if (state.entryMode === 'ult') {
+      show('start');
+    } else {
+      state.difficulty = 1;
+      show('start');
+    }
   });
 
   document.querySelectorAll('.char-circle').forEach(function (el) {
     el.addEventListener('click', function () {
       var c = el.getAttribute('data-char');
-      if (state.entryMode === 'ult') startUltimate(c);
-      else startBattle(c);
+      if (state.entryMode === 'ult') {
+        startUltimate(c);
+      } else if (state.entryMode === 'normal') {
+        state.char = c;
+        state.phase = 'normal';
+        state.maxHp = playerMaxHp(c, state.difficulty);
+        state.hp = state.maxHp;
+        openDuration('battle');
+      }
     });
   });
 
-  // 击败当前难度后：先为下一难度选择时长，再进入（保留血量与弹药）
+  // 击败当前难度后：下一难度仍先选角色，再选时长（保留血量与弹药）
   document.getElementById('btn-next').addEventListener('click', function () {
     if (state.difficulty < 4) {
       state.difficulty++;
-      openDuration('battle');
+      openNormalSelect();
     }
   });
 
-  // 主动再来一局：恢复 5 点血、清空高/许弹药；独立终极则重开终极挑战
+  // 主动再来一局：恢复 3 点血、清空高/许弹药；独立终极则重开终极挑战
   document.getElementById('btn-again').addEventListener('click', function () {
-    if (state.standaloneSecret) startSecret(state.char || '高');
+    if (state.standaloneSecret && state.phase === 'secret3') startSecret3(true);
+    else if (state.standaloneSecret && state.phase === 'secret2') startSecret2(true);
+    else if (state.standaloneSecret) startSecret(state.char || '高', true);
     else if (state.standaloneUlt) startUltimate(state.char || '高');
-    else startBattle(state.char || '高');
+    else startBattle(state.char || '高', true);
   });
-  document.getElementById('btn-home').addEventListener('click', function () {
+  document.getElementById('btn-home').addEventListener('click', function (e) {
+    // 困难血量耗尽结算：即使按钮被异常显示或通过键盘触发，也不能回选角/首页。
+    if (state.hardDeathNoHome ||
+        (state.phase === 'normal' && state.difficulty === 4 && state.lastEndReason === 'dead')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
     if (state.standaloneSecret) { exitSecret(); return; }
     state.standaloneUlt = false;
     state.standaloneSecret = false;
@@ -2925,30 +5507,34 @@
   eggCircle.addEventListener('pointercancel', eggPressCancel);
   if (eggHint) eggHint.addEventListener('click', triggerEgg);
 
-  // 封面右下角低调入口：进入独立的「冯的秘密基地」（不混入四难度主线）
-  // 长按约 2.6 秒可清除「邢已死亡」本地存档（明确重置方式）
+  // 封面右下角低调入口：进入独立的「隐藏关卡（彩蛋）」（不混入四难度主线）
+  // 邢的死亡仅在本次游戏会话内生效：失败重开/继续游戏不复活；退出对话重新点进游戏（页面重载）后恢复 3 血。
+  // 因此不再提供长按清档（长按也不会清除冯的残血存档）。
   var secretBtn = document.getElementById('btn-secret');
-  var secretLongTimer = null, secretLongFired = false;
-  function secretPressStart() {
-    secretLongFired = false;
-    if (secretLongTimer) clearTimeout(secretLongTimer);
-    secretLongTimer = setTimeout(function () {
-      secretLongFired = true;
-      try { localStorage.removeItem(SECRET_XING_KEY); } catch (e) {}
-      showToast('已重置邢的死亡存档，下次进入秘密基地邢会重新出现', 2400);
-    }, 2600);
-  }
-  function secretPressCancel() {
-    if (secretLongTimer) { clearTimeout(secretLongTimer); secretLongTimer = null; }
-  }
-  secretBtn.addEventListener('pointerdown', secretPressStart);
-  secretBtn.addEventListener('pointerup', secretPressCancel);
-  secretBtn.addEventListener('pointerleave', secretPressCancel);
-  secretBtn.addEventListener('pointercancel', secretPressCancel);
   secretBtn.addEventListener('click', function () {
-    if (secretLongFired) { secretLongFired = false; return; }
-    startSecret(state.char || '高');
+    openSecretSelect();
   });
+
+  // 正常战斗中若某一帧抛出异常导致 rAF 链中断，只在明确战斗状态下恢复主循环；
+  // 剧情警告、恐怖演出、结算页等主动停止状态不重启。
+  function isCombatLoopActive() {
+    return state.running && !state.horrorActive &&
+      ['normal', 'company', 'ruins', 'secretRuins', 'second', 'secret', 'secret2', 'secret3'].indexOf(state.phase) >= 0;
+  }
+  function recoverCombatLoop() {
+    if (!isCombatLoopActive()) return;
+    state.lastFrame = performance.now();
+    cancelAnimationFrame(state.raf);
+    state.raf = requestAnimationFrame(loop);
+  }
+  window.addEventListener('error', function () {
+    recoverCombatLoop();
+  });
+  setInterval(function () {
+    if (isCombatLoopActive() && performance.now() - state.lastFrame > 1200) {
+      recoverCombatLoop();
+    }
+  }, 1000);
 
   // 运行时调试面板：仅在 URL 带 ?debug=1 时显示，用于核对各攻击是否真实生成/存活
   var debugPanel = document.getElementById('debug-panel');
